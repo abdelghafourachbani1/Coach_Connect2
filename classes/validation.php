@@ -3,17 +3,17 @@
 class Validation {
 
     public static function validerEmail($email){
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return false;
         }
         return true;
     }
 
     public static function validerMotDePasse($password) {
-        if (strlen($password) < 8) {
-            return false;
+        if (strlen($password) < 5) {
+            return true;
         }
-        return true;
+        return false;
     }
 
     public static function getExigencesMotDePasse() {
@@ -34,10 +34,10 @@ class Validation {
     }
 
     public static function validerNom($nom) {
-        if (strlen($nom) < 8) {
-            return false;
+        if (strlen($nom) < 2) {
+            return true;
         }
-        return true;
+        return false;
     }
 
     public static function validerTelephone($telephone) {

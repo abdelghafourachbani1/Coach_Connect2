@@ -1,5 +1,4 @@
 <?php
-require_once __DIR__ . '/../config/setup.php';
 
 if (isset($_SESSION['user_id'])) {
     $userId = $_SESSION['user_id'];
