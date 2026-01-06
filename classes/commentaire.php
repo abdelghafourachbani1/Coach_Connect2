@@ -1,28 +1,14 @@
 <?php
 
-/**
- * Classe Commentaire
- * Représente un commentaire et avis sur un match
- */
-class Commentaire
-{
+class Commentaire {
 
-    // Propriétés
     private int $id;
     private string $texte;
-    private int $note; // 1 à 5 étoiles
+    private int $note; 
     private DateTime $date_creation;
     private int $user_id;
     private int $match_id;
-    private string $statut = 'en_attente'; // validé, en_attente, refusé
-
-    /**
-     * Constructeur
-     * @param string $texte
-     * @param int $note
-     * @param int $userId
-     * @param int $matchId
-     */
+    private string $statut = 'en_attente'; 
     public function __construct(string $texte, int $note, int $userId, int $matchId)
     {
         if ($note < 1 || $note > 5) {
@@ -36,73 +22,43 @@ class Commentaire
         $this->date_creation = new DateTime();
     }
 
-    /**
-     * Valider le commentaire
-     * @return void
-     */
     public function valider(): void
     {
         $this->statut = 'validé';
         $this->update();
     }
 
-    /**
-     * Refuser le commentaire
-     * @return void
-     */
     public function refuser(): void
     {
         $this->statut = 'refusé';
         $this->update();
     }
 
-    /**
-     * Obtenir la note
-     * @return int
-     */
     public function getNote(): int
     {
         return $this->note;
     }
 
-    /**
-     * Obtenir le texte
-     * @return string
-     */
     public function getTexte(): string
     {
         return $this->texte;
     }
 
-    // ============ GETTERS & SETTERS ============
-
-    /**
-     * @return int
-     */
     public function getId(): int
     {
         return $this->id;
     }
 
-    /**
-     * @param int $id
-     */
     public function setId(int $id): void
     {
         $this->id = $id;
     }
 
-    /**
-     * @param string $texte
-     */
     public function setTexte(string $texte): void
     {
         $this->texte = $texte;
     }
 
-    /**
-     * @param int $note
-     */
     public function setNote(int $note): void
     {
         if ($note < 1 || $note > 5) {
@@ -111,50 +67,31 @@ class Commentaire
         $this->note = $note;
     }
 
-    /**
-     * @return DateTime
-     */
     public function getDateCreation(): DateTime
     {
         return $this->date_creation;
     }
 
-    /**
-     * @return int
-     */
     public function getUserId(): int
     {
         return $this->user_id;
     }
 
-    /**
-     * @return int
-     */
     public function getMatchId(): int
     {
         return $this->match_id;
     }
 
-    /**
-     * @return string
-     */
     public function getStatut(): string
     {
         return $this->statut;
     }
 
-    /**
-     * @param string $statut
-     */
     public function setStatut(string $statut): void
     {
         $this->statut = $statut;
     }
 
-    /**
-     * Sauvegarder le commentaire
-     * @return bool
-     */
     public function save(): bool
     {
         try {
@@ -162,8 +99,8 @@ class Commentaire
             $db = Database::getInstance()->getConnection();
 
             $query = "INSERT INTO commentaires 
-                     (match_id, user_id, texte, note, date_creation, statut) 
-                     VALUES (:match_id, :user_id, :texte, :note, :date_creation, :statut)";
+                        (match_id, user_id, texte, note, date_creation, statut) 
+                            VALUES (:match_id, :user_id, :texte, :note, :date_creation, :statut)";
 
             $stmt = $db->prepare($query);
             $stmt->bindParam(':match_id', $this->match_id, PDO::PARAM_INT);
@@ -186,10 +123,6 @@ class Commentaire
         }
     }
 
-    /**
-     * Mettre à jour le commentaire
-     * @return bool
-     */
     public function update(): bool
     {
         try {
@@ -197,8 +130,8 @@ class Commentaire
             $db = Database::getInstance()->getConnection();
 
             $query = "UPDATE commentaires SET 
-                     texte = :texte, note = :note, statut = :statut 
-                     WHERE id = :id";
+                        texte = :texte, note = :note, statut = :statut 
+                        WHERE id = :id";
 
             $stmt = $db->prepare($query);
             $stmt->bindParam(':texte', $this->texte);
@@ -213,11 +146,6 @@ class Commentaire
         }
     }
 
-    /**
-     * Charger un commentaire par son ID
-     * @param int $id
-     * @return Commentaire|null
-     */
     public static function findById(int $id): ?Commentaire
     {
         try {
@@ -252,10 +180,6 @@ class Commentaire
         }
     }
 
-    /**
-     * Supprimer le commentaire
-     * @return bool
-     */
     public function delete(): bool
     {
         try {
@@ -273,12 +197,6 @@ class Commentaire
         }
     }
 
-    /**
-     * Obtenir tous les commentaires d'un match
-     * @param int $matchId
-     * @param string $statut Filtre par statut
-     * @return array
-     */
     public static function getByMatch(int $matchId, string $statut = 'validé'): array
     {
         try {
@@ -286,9 +204,9 @@ class Commentaire
             $db = Database::getInstance()->getConnection();
 
             $query = "SELECT c.*, u.nom, u.prenom, u.email 
-                     FROM commentaires c
-                     JOIN users u ON c.user_id = u.id
-                     WHERE c.match_id = :matchId";
+                        FROM commentaires c
+                        JOIN users u ON c.user_id = u.id
+                        WHERE c.match_id = :matchId";
 
             if (!empty($statut)) {
                 $query .= " AND c.statut = :statut";
@@ -311,10 +229,6 @@ class Commentaire
         }
     }
 
-    /**
-     * Obtenir les étoiles en HTML (BONUS)
-     * @return string
-     */
     public function getEtoilesHTML(): string
     {
         $html = '';

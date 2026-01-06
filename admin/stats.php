@@ -1,13 +1,11 @@
 <?php
 require_once __DIR__ . '/../config/setup.php';
 
-// Vérifier l'authentification admin
 if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] !== 'admin') {
     header('Location: ../auth/login.php');
     exit;
 }
 
-// Charger l'admin
 $admin = Admin::findById($_SESSION['user_id']);
 
 if (!$admin) {
@@ -15,16 +13,12 @@ if (!$admin) {
     exit;
 }
 
-// Récupérer les statistiques globales
 $stats = Statistiques::getStatistiquesGlobales();
 
-// Récupérer les matches les plus populaires
 $matchesPopulaires = Statistiques::getMatchesPlusPopulaires(10);
 
-// Récupérer les utilisateurs les plus actifs
 $utilisateursActifs = Statistiques::getUtilisateursPlusActifs(10);
 
-// Statistiques mensuelles de l'année en cours
 $anneeActuelle = date('Y');
 $statsMensuelles = Statistiques::getStatistiquesMensuelles($anneeActuelle);
 ?>
@@ -206,7 +200,6 @@ $statsMensuelles = Statistiques::getStatistiquesMensuelles($anneeActuelle);
     <?php include __DIR__ . '/../includes/footer.php'; ?>
 
     <script>
-        // Graphique des ventes mensuelles
         const ctx = document.getElementById('chartVentes').getContext('2d');
 
         const mois = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];

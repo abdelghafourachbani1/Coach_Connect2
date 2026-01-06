@@ -1,13 +1,11 @@
 <?php
 require_once __DIR__ . '/../config/setup.php';
 
-// Vérifier l'authentification admin
 if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] !== 'admin') {
     header('Location: ../auth/login.php');
     exit;
 }
 
-// Charger l'admin
 $admin = Admin::findById($_SESSION['user_id']);
 
 if (!$admin) {
@@ -15,10 +13,8 @@ if (!$admin) {
     exit;
 }
 
-// Récupérer les statistiques globales
 $stats = $admin->consulterStatistiquesGlobales();
 
-// Récupérer les matches en attente
 $matchesEnAttente = $admin->getMatchesEnAttente();
 ?>
 

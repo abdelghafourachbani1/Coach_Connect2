@@ -278,21 +278,12 @@ class Categorie
         }
     }
 
-    /**
-     * Vérifier si la catégorie est complète (plus de places)
-     * @return bool
-     */
     public function estComplete(): bool
     {
         return $this->places_disponibles <= 0;
     }
 
-    /**
-     * Obtenir le pourcentage de places vendues
-     * @return float
-     */
-    public function getPourcentageVente(): float
-    {
+    public function getPourcentageVente() {
         try {
             require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
@@ -300,7 +291,7 @@ class Categorie
             $query = "SELECT 
                         (SELECT COUNT(*) FROM billets WHERE categorie_id = :id) as vendues,
                         (SELECT COUNT(*) FROM billets WHERE categorie_id = :id) + places_disponibles as total
-                     FROM categories WHERE id = :id";
+                    FROM categories WHERE id = :id";
             $stmt = $db->prepare($query);
             $stmt->bindParam(':id', $this->id, PDO::PARAM_INT);
             $stmt->execute();

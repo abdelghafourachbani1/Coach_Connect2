@@ -1,6 +1,9 @@
 <?php
 
 require_once __DIR__ . '../config/database.php';
+require_once __DIR__ . '/Acheteur.php';
+require_once __DIR__ . '/Organisateur.php';
+require_once __DIR__ . '/Admin.php';
 
 abstract class User {
 
@@ -148,4 +151,48 @@ abstract class User {
         }
     }
 
+    public static function findById(int $id): ?User {
+        try {
+            require_once __DIR__ . '/../config/database.php';
+            $db = Database::getInstance()->getConnection();
+
+            $query = "SELECT * FROM users WHERE id = :id LIMIT 1";
+            $stmt = $db->prepare($query);
+            $stmt->bindParam(':id', $id, PDO::PARAM_INT);
+            $stmt->execute();
+
+            $data = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$data) {
+                return null;
+            }
+
+            switch ($data['role']) {
+                case 'admin':
+                    $user = new Admin($data['nom'], $data['prenom'], $data['email'], '');
+                    break;
+                case 'organisateur':
+                    $user = new Organisateur($data['nom'], $data['prenom'], $data['email'], '');
+                    break;
+                case 'acheteur':
+                    $user = new Acheteur($data['nom'], $data['prenom'], $data['email'], '');
+                    break;
+                default:
+                    return null;
+            }
+
+            $user->setId($data['id']);
+            $user->password = $data['password']; 
+            $user->setStatut($data['statut']);
+            $user->setDateCreation(new DateTime($data['date_creation']));
+
+            return $user;
+        } catch (PDOException $e) {
+            error_log("Erreur de chargement: " . $e->getMessage());
+            return null;
+        }
+    }
+
 }
+
+

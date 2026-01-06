@@ -1,13 +1,11 @@
 <?php
 require_once __DIR__ . '/../config/setup.php';
 
-// Vérifier l'authentification admin
 if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] !== 'admin') {
     header('Location: ../auth/login.php');
     exit;
 }
 
-// Vérifier l'ID du match
 if (!isset($_GET['id'])) {
     header('Location: dashboard.php');
     exit;
@@ -15,7 +13,6 @@ if (!isset($_GET['id'])) {
 
 $matchId = (int)$_GET['id'];
 
-// Charger l'admin
 $admin = Admin::findById($_SESSION['user_id']);
 
 if (!$admin) {
@@ -26,7 +23,6 @@ if (!$admin) {
 $error = '';
 $success = '';
 
-// Traitement du formulaire
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $raison = Validation::sanitizeInput($_POST['raison'] ?? '');
 
@@ -45,7 +41,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Charger le match
 $match = MatchSport::findById($matchId);
 
 if (!$match) {

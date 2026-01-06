@@ -1,93 +1,52 @@
 <?php
 
-/**
- * Classe Equipe
- * Représente une équipe sportive
- */
-class Equipe
-{
+class Equipe {
 
-    // Propriétés
     private int $id;
     private string $nom;
-    private string $logo; // Chemin vers l'image
+    private string $logo; 
 
-    /**
-     * Constructeur
-     * @param string $nom
-     * @param string $logo
-     */
     public function __construct(string $nom, string $logo)
     {
         $this->nom = $nom;
         $this->logo = $logo;
     }
 
-    /**
-     * Obtenir le nom de l'équipe
-     * @return string
-     */
     public function getNom(): string
     {
         return $this->nom;
     }
 
-    /**
-     * Obtenir le logo de l'équipe
-     * @return string
-     */
     public function getLogo(): string
     {
         return $this->logo;
     }
 
-    /**
-     * Définir le logo de l'équipe
-     * @param string $logo
-     */
     public function setLogo(string $logo): void
     {
         $this->logo = $logo;
     }
 
-    /**
-     * Obtenir l'ID de l'équipe
-     * @return int
-     */
     public function getId(): int
     {
         return $this->id;
     }
 
-    /**
-     * Définir l'ID de l'équipe
-     * @param int $id
-     */
     public function setId(int $id): void
     {
         $this->id = $id;
     }
 
-    /**
-     * Définir le nom de l'équipe
-     * @param string $nom
-     */
     public function setNom(string $nom): void
     {
         $this->nom = $nom;
     }
 
-    /**
-     * Sauvegarder l'équipe en base de données
-     * @return bool
-     */
-    public function save(): bool
-    {
+    public function save(): bool{
         try {
             require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
-            // Vérifier si l'équipe existe déjà
             $checkQuery = "SELECT id FROM equipes WHERE nom = :nom AND logo = :logo LIMIT 1";
             $checkStmt = $db->prepare($checkQuery);
             $checkStmt->bindParam(':nom', $this->nom);
@@ -117,13 +76,7 @@ class Equipe
         }
     }
 
-    /**
-     * Charger une équipe par son ID
-     * @param int $id
-     * @return Equipe|null
-     */
-    public static function findById(int $id): ?Equipe
-    {
+    public static function findById(int $id): ?Equipe {
         try {
             require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
@@ -149,12 +102,7 @@ class Equipe
         }
     }
 
-    /**
-     * Mettre à jour l'équipe
-     * @return bool
-     */
-    public function update(): bool
-    {
+    public function update(): bool {
         try {
             require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
@@ -172,12 +120,7 @@ class Equipe
         }
     }
 
-    /**
-     * Supprimer l'équipe
-     * @return bool
-     */
-    public function delete(): bool
-    {
+    public function delete(): bool {
         try {
             require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
@@ -193,12 +136,7 @@ class Equipe
         }
     }
 
-    /**
-     * Obtenir toutes les équipes
-     * @return array
-     */
-    public static function getAll(): array
-    {
+    public static function getAll(): array {
         try {
             require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();

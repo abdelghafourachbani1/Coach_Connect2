@@ -3,49 +3,32 @@
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
-require_once __DIR__ . '/../vendor/autoload.php'; // Composer autoload pour PHPMailer
+require_once __DIR__ . '/../vendor/autoload.php'; 
 
-/**
- * Classe EmailService
- * Gère l'envoi d'emails avec PHPMailer
- */
 class EmailService {
     
-    // Propriétés
     private PHPMailer $mailer;
 
-    /**
-     * Constructeur - Configuration PHPMailer
-     */
     public function __construct() {
         $this->mailer = new PHPMailer(true);
 
         try {
-            // Configuration SMTP
             $this->mailer->isSMTP();
-            $this->mailer->Host = 'smtp.gmail.com'; // Modifier selon votre serveur
+            $this->mailer->Host = 'smtp.gmail.com'; 
             $this->mailer->SMTPAuth = true;
-            $this->mailer->Username = 'votre-email@gmail.com'; // À configurer
-            $this->mailer->Password = 'votre-mot-de-passe-app'; // À configurer
+            $this->mailer->Username = 'votre-email@gmail.com'; 
+            $this->mailer->Password = 'votre-mot-de-passe-app'; 
             $this->mailer->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
             $this->mailer->Port = 587;
 
-            // Configuration de l'expéditeur
             $this->mailer->setFrom('noreply@billetterie.com', 'Billetterie Sportive');
             $this->mailer->CharSet = 'UTF-8';
 
-        } catch (Exception $e) {
+        } catch (PDOException $e) {
             error_log("Erreur configuration email: " . $e->getMessage());
         }
     }
 
-    /**
-     * Envoyer le billet par email avec PDF en pièce jointe
-     * @param string $destinataire
-     * @param Billet $billet
-     * @param string $pdfPath
-     * @return bool
-     */
     public function envoyerBilletParEmail(string $destinataire, Billet $billet, string $pdfPath): bool {
         try {
             $this->mailer->clearAddresses();
@@ -53,37 +36,27 @@ class EmailService {
 
             $this->mailer->addAddress($destinataire);
 
-            // Sujet
             $infos = $billet->getInfos();
             $this->mailer->Subject = 'Votre billet pour ' . $infos['match']['equipe_domicile'] . 
                                     ' vs ' . $infos['match']['equipe_exterieur'];
 
-            // Corps de l'email en HTML
             $this->mailer->isHTML(true);
             $this->mailer->Body = $this->getTemplateBillet($billet);
 
-            // Alternative en texte brut
             $this->mailer->AltBody = $this->getTemplateBilletTexte($billet);
 
-            // Pièce jointe PDF
             if (file_exists($pdfPath)) {
                 $this->mailer->addAttachment($pdfPath, 'billet.pdf');
             }
 
             return $this->mailer->send();
 
-        } catch (Exception $e) {
+        } catch (PDOException $e) {
             error_log("Erreur envoi email billet: " . $e->getMessage());
             return false;
         }
     }
 
-    /**
-     * Envoyer un email de confirmation d'inscription
-     * @param string $destinataire
-     * @param string $nom
-     * @return bool
-     */
     public function envoyerConfirmationInscription(string $destinataire, string $nom): bool {
         try {
             $this->mailer->clearAddresses();
@@ -101,8 +74,8 @@ class EmailService {
                     <p>Vous pouvez maintenant acheter des billets pour vos matchs préférés.</p>
                     <p>
                         <a href='http://localhost/projet/auth/login.php' 
-                           style='background-color: #4CAF50; color: white; padding: 10px 20px; 
-                                  text-decoration: none; border-radius: 5px;'>
+                            style='background-color: #4CAF50; color: white; padding: 10px 20px; 
+                            text-decoration: none; border-radius: 5px;'>
                             Se connecter
                         </a>
                     </p>
@@ -115,19 +88,12 @@ class EmailService {
 
             return $this->mailer->send();
 
-        } catch (Exception $e) {
+        } catch (PDOException $e) {
             error_log("Erreur envoi email inscription: " . $e->getMessage());
             return false;
         }
     }
 
-    /**
-     * Envoyer une notification de validation de match
-     * @param string $destinataire
-     * @param string $nomOrganisateur
-     * @param string $lieuMatch
-     * @return bool
-     */
     public function envoyerNotificationValidation(string $destinataire, string $nomOrganisateur, string $lieuMatch): bool {
         try {
             $this->mailer->clearAddresses();
@@ -145,8 +111,8 @@ class EmailService {
                     <p>Il est maintenant visible par tous les utilisateurs et les billets peuvent être achetés.</p>
                     <p>
                         <a href='http://localhost/projet/organizer/stats.php' 
-                           style='background-color: #2196F3; color: white; padding: 10px 20px; 
-                                  text-decoration: none; border-radius: 5px;'>
+                            style='background-color: #2196F3; color: white; padding: 10px 20px; 
+                            text-decoration: none; border-radius: 5px;'>
                             Voir mes statistiques
                         </a>
                     </p>
@@ -159,20 +125,12 @@ class EmailService {
 
             return $this->mailer->send();
 
-        } catch (Exception $e) {
+        } catch (PDOException $e) {
             error_log("Erreur envoi notification validation: " . $e->getMessage());
             return false;
         }
     }
 
-    /**
-     * Envoyer une notification de refus de match
-     * @param string $destinataire
-     * @param string $nomOrganisateur
-     * @param string $lieuMatch
-     * @param string $raison
-     * @return bool
-     */
     public function envoyerNotificationRefus(string $destinataire, string $nomOrganisateur, string $lieuMatch, string $raison): bool {
         try {
             $this->mailer->clearAddresses();
@@ -201,17 +159,12 @@ class EmailService {
 
             return $this->mailer->send();
 
-        } catch (Exception $e) {
+        } catch (PDOException $e) {
             error_log("Erreur envoi notification refus: " . $e->getMessage());
             return false;
         }
     }
 
-    /**
-     * Template HTML pour le billet
-     * @param Billet $billet
-     * @return string
-     */
     private function getTemplateBillet(Billet $billet): string {
         $infos = $billet->getInfos();
 
@@ -252,11 +205,6 @@ class EmailService {
         ";
     }
 
-    /**
-     * Template texte brut pour le billet
-     * @param Billet $billet
-     * @return string
-     */
     private function getTemplateBilletTexte(Billet $billet): string {
         $infos = $billet->getInfos();
 

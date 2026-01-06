@@ -1,13 +1,11 @@
 <?php
 require_once __DIR__ . '/../config/setup.php';
 
-// Vérifier l'authentification admin
 if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] !== 'admin') {
     header('Location: ../auth/login.php');
     exit;
 }
 
-// Charger l'admin
 $admin = Admin::findById($_SESSION['user_id']);
 
 if (!$admin) {
@@ -15,7 +13,6 @@ if (!$admin) {
     exit;
 }
 
-// Gérer les actions
 if (isset($_GET['action']) && isset($_GET['user_id'])) {
     $userId = (int)$_GET['user_id'];
     $action = $_GET['action'];
@@ -32,7 +29,6 @@ if (isset($_GET['action']) && isset($_GET['user_id'])) {
     exit;
 }
 
-// Filtre par rôle
 $roleFilter = $_GET['role'] ?? '';
 $users = $admin->getTousUtilisateurs($roleFilter);
 ?>
