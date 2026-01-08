@@ -1,5 +1,7 @@
 <?php
-require_once __DIR__ . '/../config/setup.php';
+
+require_once __DIR__ . '/../classes/validation.php';
+require_once __DIR__ . '/../classes/MatchSport.php';
 
 // Pagination
 $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
@@ -44,7 +46,6 @@ $lieux = $db->query($queryLieux)->fetchAll(PDO::FETCH_COLUMN);
 
 <body class="bg-gray-50">
     <!-- Navigation -->
-    <?php include __DIR__ . '/../includes/navbar.php'; ?>
 
     <!-- Header -->
     <div class="bg-blue-600 text-white py-12">
@@ -121,18 +122,18 @@ $lieux = $db->query($queryLieux)->fetchAll(PDO::FETCH_COLUMN);
                         <div class="p-6">
                             <div class="flex justify-between items-center mb-4">
                                 <div class="text-center flex-1">
-                                    <img src="<?= BASE_URL . '/' . htmlspecialchars($match['logo_domicile']) ?>"
+                                    <img src=" '/' . htmlspecialchars($match['logo_domicile']) ?>"
                                         alt="<?= htmlspecialchars($match['equipe_domicile']) ?>"
                                         class="w-16 h-16 mx-auto mb-2 object-contain"
-                                        onerror="this.src='<?= BASE_URL ?>/uploads/default-logo.png'">
+                                        onerror="this.src='/uploads/default-logo.png'">
                                     <p class="font-semibold text-sm"><?= htmlspecialchars($match['equipe_domicile']) ?></p>
                                 </div>
                                 <div class="text-2xl font-bold text-gray-400">VS</div>
                                 <div class="text-center flex-1">
-                                    <img src="<?= BASE_URL . '/' . htmlspecialchars($match['logo_exterieur']) ?>"
+                                    <img src=" '/' . htmlspecialchars($match['logo_exterieur']) ?>"
                                         alt="<?= htmlspecialchars($match['equipe_exterieur']) ?>"
                                         class="w-16 h-16 mx-auto mb-2 object-contain"
-                                        onerror="this.src='<?= BASE_URL ?>/uploads/default-logo.png'">
+                                        onerror="this.src='/uploads/default-logo.png'">
                                     <p class="font-semibold text-sm"><?= htmlspecialchars($match['equipe_exterieur']) ?></p>
                                 </div>
                             </div>
@@ -173,7 +174,6 @@ $lieux = $db->query($queryLieux)->fetchAll(PDO::FETCH_COLUMN);
         <?php endif; ?>
     </div>
 
-    <?php include __DIR__ . '/../includes/footer.php'; ?>
 </body>
 
 </html>

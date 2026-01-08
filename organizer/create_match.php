@@ -1,7 +1,9 @@
 <?php
-require_once __DIR__ . '/../config/setup.php';
+require_once __DIR__ . '/../classes/Organisateur.php';
+require_once __DIR__ . '/../classes/validation.php';
 
-// Vérifier l'authentification organisateur
+session_start();
+
 if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] !== 'organisateur') {
     header('Location: ../auth/login.php');
     exit;
@@ -18,10 +20,8 @@ if (!$organisateur) {
 $error = '';
 $success = '';
 
-// Traitement du formulaire
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
-        // Récupérer les données
         $dataMatch = [
             'equipe_domicile_nom' => Validation::sanitizeInput($_POST['equipe_domicile_nom'] ?? ''),
             'equipe_exterieur_nom' => Validation::sanitizeInput($_POST['equipe_exterieur_nom'] ?? ''),
@@ -104,7 +104,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 
 <body class="bg-gray-50">
-    <?php include __DIR__ . '/../includes/navbar.php'; ?>
 
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="flex justify-between items-center mb-8">
@@ -227,7 +226,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
     </div>
 
-    <?php include __DIR__ . '/../includes/footer.php'; ?>
 
     <script>
         function afficherCategories() {

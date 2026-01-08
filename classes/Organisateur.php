@@ -1,4 +1,5 @@
 <?php
+
 require_once __DIR__ . '/User.php';
 require_once __DIR__ . '/MatchSport.php';
 require_once __DIR__ . '/Equipe.php';
@@ -12,7 +13,7 @@ class Organisateur extends User {
 
     public function __construct(string $nom, string $prenom, string $email, string $password) {
         parent::__construct($nom, $prenom, $email, $password);
-        $this->role = 'organisateur';
+        $this->setRole('organisateur');
         $this->matches_crees = [];
         $this->statut_validation = 'en_attente';
     }
@@ -89,7 +90,8 @@ class Organisateur extends User {
         }
     }
 
-    private function validerDonneesMatch(array $data) {
+    private function validerDonneesMatch(array $data): bool {
+        // Vérification des champs obligatoires
         $champsRequis = [
             'equipe_domicile_nom', 
             'equipe_exterieur_nom',
@@ -105,14 +107,17 @@ class Organisateur extends User {
             }
         }
 
+        // Vérification du nombre de places (max 2000)
         if ($data['places_totales'] > 2000 || $data['places_totales'] < 1) {
             return false;
         }
 
+        // Vérification du nombre de catégories (max 3)
         if (!is_array($data['categories']) || count($data['categories']) > 3 || count($data['categories']) < 1) {
             return false;
         }
 
+        // Vérification de la date (doit être dans le futur)
         $date = new DateTime($data['date']);
         $now = new DateTime();
         if ($date <= $now) {
@@ -122,7 +127,7 @@ class Organisateur extends User {
         return true;
     }
 
-    public function consulterStatistiques(int $matchId) {
+    public function consulterStatistiques(int $matchId): array {
         try {
             require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
@@ -146,11 +151,11 @@ class Organisateur extends User {
                         COUNT(b.id) as billets_vendus,
                         SUM(b.prix_paye) as chiffre_affaires,
                         AVG(c.note) as note_moyenne
-                            FROM matches m
-                            LEFT JOIN billets b ON m.id = b.match_id
-                            LEFT JOIN commentaires c ON m.id = c.match_id
-                            WHERE m.id = :matchId
-                            GROUP BY m.id";
+                        FROM matches m
+                        LEFT JOIN billets b ON m.id = b.match_id
+                        LEFT JOIN commentaires c ON m.id = c.match_id
+                        WHERE m.id = :matchId
+                        GROUP BY m.id";
 
             $stmt2 = $db->prepare($query2);
             $stmt2->bindParam(':matchId', $matchId, PDO::PARAM_INT);
@@ -163,15 +168,16 @@ class Organisateur extends User {
                 'note_moyenne' => null
             ];
 
+            // Billets par catégorie
             $query3 = "SELECT 
                         cat.nom,
                         COUNT(b.id) as billets_vendus,
                         cat.places_disponibles,
                         SUM(b.prix_paye) as revenus
-                            FROM categories cat
-                            LEFT JOIN billets b ON cat.id = b.categorie_id
-                            WHERE cat.match_id = :matchId
-                            GROUP BY cat.id";
+                       FROM categories cat
+                       LEFT JOIN billets b ON cat.id = b.categorie_id
+                       WHERE cat.match_id = :matchId
+                       GROUP BY cat.id";
 
             $stmt3 = $db->prepare($query3);
             $stmt3->bindParam(':matchId', $matchId, PDO::PARAM_INT);
@@ -186,7 +192,7 @@ class Organisateur extends User {
         }
     }
 
-    public function consulterCommentaires(int $matchId) {
+    public function consulterCommentaires(int $matchId): array {
         try {
             require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
@@ -213,7 +219,7 @@ class Organisateur extends User {
         }
     }
 
-    public function modifierMatch(int $matchId, array $newData) {
+    public function modifierMatch(int $matchId, array $newData): bool {
         try {
             require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
@@ -265,8 +271,9 @@ class Organisateur extends User {
         }
     }
 
-    private function verifierProprietaireMatch(int $matchId) {
+    private function verifierProprietaireMatch(int $matchId): bool {
         try {
+            require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
             $query = "SELECT COUNT(*) as total FROM matches 
@@ -285,14 +292,13 @@ class Organisateur extends User {
         }
     }
 
-    public function getMesMatches(string $filtre = 'tous') {
+    public function getMesMatches(string $filtre = 'tous'): array {
         try {
-            require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
             $query = "SELECT m.*, 
-                            e1.nom as equipe_domicile, e1.logo as logo_domicile,
-                            e2.nom as equipe_exterieur, e2.logo as logo_exterieur
+                                e1.nom as equipe_domicile, e1.logo as logo_domicile,
+                                e2.nom as equipe_exterieur, e2.logo as logo_exterieur
                         FROM matches m
                         JOIN equipes e1 ON m.equipe_domicile_id = e1.id
                         JOIN equipes e2 ON m.equipe_exterieur_id = e2.id
@@ -322,7 +328,7 @@ class Organisateur extends User {
         }
     }
 
-    public function getDashboard() {
+    public function getDashboard(): array {
         try {
             $db = Database::getInstance()->getConnection();
 
@@ -375,8 +381,9 @@ class Organisateur extends User {
         }
     }
 
-    public function supprimerMatch(int $matchId) {
+    public function supprimerMatch(int $matchId): bool {
         try {
+            require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
             $query = "SELECT statut FROM matches WHERE id = :matchId AND organisateur_id = :orgId";
@@ -405,5 +412,4 @@ class Organisateur extends User {
             throw $e;
         }
     }
-
 }

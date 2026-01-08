@@ -9,8 +9,8 @@ class Commentaire {
     private int $user_id;
     private int $match_id;
     private string $statut = 'en_attente'; 
-    public function __construct(string $texte, int $note, int $userId, int $matchId)
-    {
+
+    public function __construct(string $texte, int $note, int $userId, int $matchId){
         if ($note < 1 || $note > 5) {
             throw new Exception("La note doit être entre 1 et 5.");
         }
@@ -59,8 +59,7 @@ class Commentaire {
         $this->texte = $texte;
     }
 
-    public function setNote(int $note): void
-    {
+    public function setNote( $note): void {
         if ($note < 1 || $note > 5) {
             throw new Exception("La note doit être entre 1 et 5.");
         }
@@ -100,7 +99,7 @@ class Commentaire {
 
             $query = "INSERT INTO commentaires 
                         (match_id, user_id, texte, note, date_creation, statut) 
-                            VALUES (:match_id, :user_id, :texte, :note, :date_creation, :statut)";
+                        VALUES (:match_id, :user_id, :texte, :note, :date_creation, :statut)";
 
             $stmt = $db->prepare($query);
             $stmt->bindParam(':match_id', $this->match_id, PDO::PARAM_INT);

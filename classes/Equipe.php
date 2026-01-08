@@ -6,8 +6,7 @@ class Equipe {
     private string $nom;
     private string $logo; 
 
-    public function __construct(string $nom, string $logo)
-    {
+    public function __construct(string $nom, string $logo){
         $this->nom = $nom;
         $this->logo = $logo;
     }
@@ -44,7 +43,6 @@ class Equipe {
 
     public function save(): bool{
         try {
-            require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
             $checkQuery = "SELECT id FROM equipes WHERE nom = :nom AND logo = :logo LIMIT 1";
@@ -78,7 +76,6 @@ class Equipe {
 
     public static function findById(int $id): ?Equipe {
         try {
-            require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
             $query = "SELECT * FROM equipes WHERE id = :id LIMIT 1";
@@ -104,7 +101,6 @@ class Equipe {
 
     public function update(): bool {
         try {
-            require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
             $query = "UPDATE equipes SET nom = :nom, logo = :logo WHERE id = :id";
@@ -120,9 +116,8 @@ class Equipe {
         }
     }
 
-    public function delete(): bool {
+    public function delete(): bool{
         try {
-            require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
             $query = "DELETE FROM equipes WHERE id = :id";
@@ -136,9 +131,8 @@ class Equipe {
         }
     }
 
-    public static function getAll(): array {
+    public static function getAll(): array{
         try {
-            require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
             $query = "SELECT * FROM equipes ORDER BY nom ASC";
@@ -150,4 +144,5 @@ class Equipe {
             return [];
         }
     }
+
 }

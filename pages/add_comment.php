@@ -1,11 +1,17 @@
 <?php
-require_once __DIR__ . '/../config/setup.php';
 
-// Vérifier l'authentification
-if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] !== 'acheteur') {
-    header('Location: ../auth/login.php');
-    exit;
+require_once __DIR__ . '/../classes/MatchSport.php';
+require_once __DIR__ . '/../classes/Acheteur.php';
+require_once __DIR__ . '/../classes/validation.php';
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
 }
+
+// if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] !== 'acheteur') {
+//     header('Location: ../auth/login.php');
+//     exit;
+// }
 
 // Vérifier l'ID du match
 if (!isset($_GET['match_id'])) {
@@ -15,7 +21,6 @@ if (!isset($_GET['match_id'])) {
 
 $matchId = (int)$_GET['match_id'];
 
-// Charger le match
 $match = MatchSport::findById($matchId);
 
 if (!$match) {

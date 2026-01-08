@@ -1,11 +1,14 @@
 <?php
-require_once __DIR__ . '/../config/setup.php';
+    require_once __DIR__ . '/../classes/Admin.php';
 
-if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] !== 'admin') {
+    session_start();
+
+    if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] !== 'admin') {
     header('Location: ../auth/login.php');
     exit;
 }
 
+// Charger l'admin
 $admin = Admin::findById($_SESSION['user_id']);
 
 if (!$admin) {
@@ -13,25 +16,26 @@ if (!$admin) {
     exit;
 }
 
-if (isset($_GET['action']) && isset($_GET['user_id'])) {
-    
-    $userId = (int)$_GET['user_id'];
+// Gérer les actions
+if (isset($_GET['action']) && isset($_GET['comment_id'])) {
+    $commentId = (int)$_GET['comment_id'];
     $action = $_GET['action'];
 
-    if ($action === 'activer' || $action === 'desactiver') {
-        if ($admin->gererUtilisateur($userId, $action)) {
-            $_SESSION['success'] = "Utilisateur " . ($action === 'activer' ? 'activé' : 'désactivé') . " avec succès.";
+    if ($action === 'valider' || $action === 'refuser') {
+        if (Admin::modererCommentaire($commentId, $action)) {
+            $_SESSION['success'] = "Commentaire " . ($action === 'valider' ? 'validé' : 'refusé') . " avec succès.";
         } else {
-            $_SESSION['error'] = "Erreur lors de la modification de l'utilisateur.";
+            $_SESSION['error'] = "Erreur lors de la modération du commentaire.";
         }
     }
 
-    header('Location: users.php');
+    header('Location: comments.php');
     exit;
 }
 
-$roleFilter = $_GET['role'] ?? '';
-$users = $admin->getTousUtilisateurs($roleFilter);
+// Filtre par statut
+$filtreStatut = $_GET['statut'] ?? 'en_attente';
+$commentaires = Admin::consulterTousCommentaires($filtreStatut);
 ?>
 
 <!DOCTYPE html>
@@ -40,16 +44,25 @@ $users = $admin->getTousUtilisateurs($roleFilter);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestion des utilisateurs - Admin</title>
+    <title>Modération des commentaires - Admin</title>
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <style>
+        .star {
+            color: #fbbf24;
+            font-size: 1rem;
+        }
+
+        .star.empty {
+            color: #d1d5db;
+        }
+    </style>
 </head>
 
 <body class="bg-gray-50">
-    <?php include __DIR__ . '/../includes/navbar.php'; ?>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="flex justify-between items-center mb-8">
-            <h1 class="text-3xl font-bold">Gestion des utilisateurs</h1>
+            <h1 class="text-3xl font-bold">Modération des commentaires</h1>
             <a href="dashboard.php" class="text-blue-600 hover:underline">
                 ← Retour au dashboard
             </a>
@@ -71,115 +84,105 @@ $users = $admin->getTousUtilisateurs($roleFilter);
 
         <!-- Filtres -->
         <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
-            <h3 class="text-lg font-semibold mb-4">Filtrer par rôle</h3>
+            <h3 class="text-lg font-semibold mb-4">Filtrer par statut</h3>
             <div class="flex space-x-4">
-                <a href="users.php"
-                    class="px-4 py-2 rounded <?= empty($roleFilter) ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' ?>">
+                <a href="comments.php?statut=en_attente"
+                    class="px-4 py-2 rounded <?= $filtreStatut === 'en_attente' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' ?>">
+                    En attente
+                </a>
+                <a href="comments.php?statut=validé"
+                    class="px-4 py-2 rounded <?= $filtreStatut === 'validé' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' ?>">
+                    Validés
+                </a>
+                <a href="comments.php?statut=refusé"
+                    class="px-4 py-2 rounded <?= $filtreStatut === 'refusé' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' ?>">
+                    Refusés
+                </a>
+                <a href="comments.php?statut=tous"
+                    class="px-4 py-2 rounded <?= $filtreStatut === 'tous' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' ?>">
                     Tous
-                </a>
-                <a href="users.php?role=acheteur"
-                    class="px-4 py-2 rounded <?= $roleFilter === 'acheteur' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' ?>">
-                    Acheteurs
-                </a>
-                <a href="users.php?role=organisateur"
-                    class="px-4 py-2 rounded <?= $roleFilter === 'organisateur' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' ?>">
-                    Organisateurs
-                </a>
-                <a href="users.php?role=admin"
-                    class="px-4 py-2 rounded <?= $roleFilter === 'admin' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' ?>">
-                    Administrateurs
                 </a>
             </div>
         </div>
 
-        <!-- Liste des utilisateurs -->
-        <div class="bg-white rounded-lg shadow-lg overflow-hidden">
-            <div class="p-6">
-                <h2 class="text-xl font-bold mb-4">Liste des utilisateurs (<?= count($users) ?>)</h2>
-            </div>
+        <!-- Liste des commentaires -->
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <h2 class="text-xl font-bold mb-6">Commentaires (<?= count($commentaires) ?>)</h2>
 
-            <?php if (empty($users)): ?>
-                <p class="text-gray-600 text-center py-8">Aucun utilisateur trouvé.</p>
+            <?php if (empty($commentaires)): ?>
+                <p class="text-gray-600 text-center py-8">Aucun commentaire trouvé.</p>
             <?php else: ?>
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nom</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Rôle</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Statut</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Inscription</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
-                            <?php foreach ($users as $user): ?>
-                                <tr>
-                                    <td class="px-6 py-4 whitespace-nowrap">
-                                        <div class="text-sm font-medium text-gray-900">
-                                            <?= htmlspecialchars($user['prenom'] . ' ' . $user['nom']) ?>
-                                        </div>
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                                        <?= htmlspecialchars($user['email']) ?>
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap">
-                                        <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full 
-                                            <?php
-                                            switch ($user['role']) {
-                                                case 'admin':
-                                                    echo 'bg-red-100 text-red-800';
-                                                    break;
-                                                case 'organisateur':
-                                                    echo 'bg-blue-100 text-blue-800';
-                                                    break;
-                                                case 'acheteur':
-                                                    echo 'bg-green-100 text-green-800';
-                                                    break;
-                                            }
-                                            ?>">
-                                            <?= ucfirst(htmlspecialchars($user['role'])) ?>
-                                        </span>
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap">
-                                        <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full 
-                                            <?= $user['statut'] === 'actif' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800' ?>">
-                                            <?= ucfirst(htmlspecialchars($user['statut'])) ?>
-                                        </span>
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                                        <?= date('d/m/Y', strtotime($user['date_creation'])) ?>
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm">
-                                        <?php if ($user['role'] !== 'admin'): ?>
-                                            <?php if ($user['statut'] === 'actif'): ?>
-                                                <a href="users.php?action=desactiver&user_id=<?= $user['id'] ?>"
-                                                    onclick="return confirm('Désactiver cet utilisateur ?')"
-                                                    class="text-red-600 hover:text-red-900">
-                                                    Désactiver
-                                                </a>
-                                            <?php else: ?>
-                                                <a href="users.php?action=activer&user_id=<?= $user['id'] ?>"
-                                                    onclick="return confirm('Activer cet utilisateur ?')"
-                                                    class="text-green-600 hover:text-green-900">
-                                                    Activer
-                                                </a>
-                                            <?php endif; ?>
-                                        <?php else: ?>
-                                            <span class="text-gray-400">-</span>
-                                        <?php endif; ?>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
+                <div class="space-y-6">
+                    <?php foreach ($commentaires as $comment): ?>
+                        <div class="border rounded-lg p-6 <?= $comment['statut'] === 'en_attente' ? 'bg-yellow-50 border-yellow-200' : '' ?>">
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <p class="font-semibold text-lg"><?= htmlspecialchars($comment['prenom'] . ' ' . $comment['nom']) ?></p>
+                                    <p class="text-sm text-gray-600"><?= htmlspecialchars($comment['email']) ?></p>
+                                </div>
+                                <div class="text-right">
+                                    <div class="flex items-center mb-1">
+                                        <?php for ($i = 1; $i <= 5; $i++): ?>
+                                            <span class="star <?= $i <= $comment['note'] ? '' : 'empty' ?>">★</span>
+                                        <?php endfor; ?>
+                                    </div>
+                                    <p class="text-sm text-gray-500"><?= date('d/m/Y', strtotime($comment['date_creation'])) ?></p>
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <p class="text-sm text-gray-600 mb-1">
+                                    <strong>Match:</strong> <?= htmlspecialchars($comment['equipe_domicile'] . ' vs ' . $comment['equipe_exterieur']) ?>
+                                </p>
+                                <p class="text-sm text-gray-600">
+                                    <strong>Lieu:</strong> <?= htmlspecialchars($comment['lieu']) ?>
+                                </p>
+                            </div>
+
+                            <div class="bg-white p-4 rounded border">
+                                <p class="text-gray-700"><?= nl2br(htmlspecialchars($comment['texte'])) ?></p>
+                            </div>
+
+                            <div class="mt-4 flex justify-between items-center">
+                                <span class="px-3 py-1 rounded-full text-sm font-semibold
+                                    <?php
+                                    switch ($comment['statut']) {
+                                        case 'en_attente':
+                                            echo 'bg-yellow-100 text-yellow-800';
+                                            break;
+                                        case 'validé':
+                                            echo 'bg-green-100 text-green-800';
+                                            break;
+                                        case 'refusé':
+                                            echo 'bg-red-100 text-red-800';
+                                            break;
+                                    }
+                                    ?>">
+                                    <?= ucfirst(htmlspecialchars($comment['statut'])) ?>
+                                </span>
+
+                                <?php if ($comment['statut'] === 'en_attente'): ?>
+                                    <div class="space-x-4">
+                                        <a href="comments.php?action=valider&comment_id=<?= $comment['id'] ?>"
+                                            onclick="return confirm('Valider ce commentaire ?')"
+                                            class="text-green-600 hover:text-green-900 font-semibold">
+                                            ✓ Valider
+                                        </a>
+                                        <a href="comments.php?action=refuser&comment_id=<?= $comment['id'] ?>"
+                                            onclick="return confirm('Refuser ce commentaire ?')"
+                                            class="text-red-600 hover:text-red-900 font-semibold">
+                                            ✗ Refuser
+                                        </a>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
                 </div>
             <?php endif; ?>
         </div>
     </div>
 
-    <?php include __DIR__ . '/../includes/footer.php'; ?>
 </body>
 
 </html>

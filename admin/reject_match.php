@@ -1,7 +1,8 @@
 <?php
-require_once __DIR__ . '/../config/setup.php';
+    require_once __DIR__ . '../classes/Admin.php';
+require_once __DIR__ . '../classes/User.php';
 
-if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] !== 'admin') {
+    if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] !== 'admin') {
     header('Location: ../auth/login.php');
     exit;
 }
@@ -41,6 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// Charger le match
 $match = MatchSport::findById($matchId);
 
 if (!$match) {

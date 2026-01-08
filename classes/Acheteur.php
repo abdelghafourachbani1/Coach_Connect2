@@ -1,20 +1,16 @@
 <?php
 
 require_once __DIR__ . '/User.php';
-require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/Ticket.php';
-require_once __DIR__ . '/pdfGenerator.php';
-require_once __DIR__ . '/emailService.php';
 require_once __DIR__ . '/commentaire.php';
-
+require_once __DIR__ . '/../config/database.php';
 
 class Acheteur extends User {
-    
+
     private array $historique_billets;
 
     public function __construct(string $nom, string $prenom, string $email, string $password) {
-        parent::__construct($nom, $prenom, $email, $password, "actif");
-        $this->role = 'admin';
+        parent::__construct($nom, $prenom, $email, $password);
+        $this->setRole('acheteur');
         $this->historique_billets = [];
     }
 
@@ -31,6 +27,8 @@ class Acheteur extends User {
 
     public function acheterBillet(MatchSport $match, Categorie $categorie, string $place): ?Billet {
         try {
+            require_once __DIR__ . '/../config/database.php';
+            require_once __DIR__ . '/Ticket.php';
             $db = Database::getInstance()->getConnection();
 
             $queryCheck = "SELECT COUNT(*) as total FROM billets 
@@ -58,23 +56,33 @@ class Acheteur extends User {
                 throw new Exception("Cette place est déjà réservée.");
             }
 
+            // Vérifier les places disponibles dans la catégorie
             if ($categorie->getPlacesDisponibles() <= 0) {
                 throw new Exception("Il n'y a plus de places disponibles dans cette catégorie.");
             }
 
+            // Début de transaction
             $db->beginTransaction();
 
+            // Créer le billet
             $billet = new Billet($match, $categorie, $place, $this->id);
-            
-            if ($billet->save()) {
-                $categorie->reserverPlace();
-                
-                $db->commit();
-                
-                $pdfPath = PdfGenerator::genererBillet($billet);
-                $emailService = new EmailService();
-                $emailService->envoyerBilletParEmail($this->email, $billet, $pdfPath);
 
+            // Sauvegarder le billet
+            if ($billet->save()) {
+                // Réserver la place dans la catégorie
+                $categorie->reserverPlace();
+
+                $db->commit();
+
+                // // Générer et envoyer le PDF par email
+                // require_once __DIR__ . '/pdfGenerator.php';
+                // require_once __DIR__ . '/emailService.php';
+
+                // $pdfPath = PdfGenerator::genererBillet($billet);
+                // $emailService = new EmailService();
+                // $emailService->envoyerBilletParEmail($this->email, $billet, $pdfPath);
+
+                // Ajouter à l'historique
                 $this->historique_billets[] = $billet;
 
                 return $billet;
@@ -82,7 +90,6 @@ class Acheteur extends User {
 
             $db->rollBack();
             return null;
-
         } catch (Exception $e) {
             if (isset($db)) {
                 $db->rollBack();
@@ -94,7 +101,6 @@ class Acheteur extends User {
 
     public function consulterHistorique(): array {
         try {
-            require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
             $query = "SELECT b.*, 
@@ -116,30 +122,28 @@ class Acheteur extends User {
 
             $this->historique_billets = $stmt->fetchAll(PDO::FETCH_ASSOC);
             return $this->historique_billets;
-
         } catch (PDOException $e) {
             error_log("Erreur consultation historique: " . $e->getMessage());
             return [];
         }
     }
 
-    public function genererPDFRecapitulatif(): ?string {
-        try {
-            require_once __DIR__ . '/pdfGenerator.php';
-            
-            $billets = $this->consulterHistorique();
-            
-            if (empty($billets)) {
-                return null;
-            }
+    // public function genererPDFRecapitulatif(): ?string {
+    //     try {
+    //         require_once __DIR__ . '/pdfGenerator.php';
 
-            return PdfGenerator::genererRecapitulatifBillets($billets, $this);
+    //         $billets = $this->consulterHistorique();
 
-        } catch (Exception $e) {
-            error_log("Erreur génération PDF récapitulatif: " . $e->getMessage());
-            return null;
-        }
-    }
+    //         if (empty($billets)) {
+    //             return null;
+    //         }
+
+    //         return PdfGenerator::genererRecapitulatifBillets($billets, $this);
+    //     } catch (Exception $e) {
+    //         error_log("Erreur génération PDF récapitulatif: " . $e->getMessage());
+    //         return null;
+    //     }
+    // }
 
     public function laisserCommentaire(MatchSport $match, string $texte, int $note): ?Commentaire {
         try {
@@ -174,13 +178,12 @@ class Acheteur extends User {
             }
 
             $commentaire = new Commentaire($texte, $note, $this->id, $match->getId());
-            
+
             if ($commentaire->save()) {
                 return $commentaire;
             }
 
             return null;
-
         } catch (Exception $e) {
             error_log("Erreur création commentaire: " . $e->getMessage());
             throw $e;
@@ -189,6 +192,7 @@ class Acheteur extends User {
 
     public function peutCommenter(int $matchId): bool {
         try {
+            require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
             $queryMatch = "SELECT statut, date FROM matches WHERE id = :matchId";
@@ -202,7 +206,7 @@ class Acheteur extends User {
             }
 
             $queryBillet = "SELECT COUNT(*) as total FROM billets 
-                            WHERE match_id = :matchId AND acheteur_id = :acheteurId";
+                        WHERE match_id = :matchId AND acheteur_id = :acheteurId";
             $stmtBillet = $db->prepare($queryBillet);
             $stmtBillet->bindParam(':matchId', $matchId, PDO::PARAM_INT);
             $stmtBillet->bindParam(':acheteurId', $this->id, PDO::PARAM_INT);
@@ -222,7 +226,6 @@ class Acheteur extends User {
             $commentaire = $stmtCommentaire->fetch(PDO::FETCH_ASSOC);
 
             return $commentaire['total'] == 0;
-
         } catch (PDOException $e) {
             error_log("Erreur vérification commentaire: " . $e->getMessage());
             return false;
@@ -243,7 +246,6 @@ class Acheteur extends User {
 
             $result = $stmt->fetch(PDO::FETCH_ASSOC);
             return (int) $result['total'];
-
         } catch (PDOException $e) {
             error_log("Erreur comptage billets: " . $e->getMessage());
             return 0;
@@ -252,6 +254,8 @@ class Acheteur extends User {
 
     public function telechargerBillet(int $billetId): ?string {
         try {
+            require_once __DIR__ . '/../config/database.php';
+            require_once __DIR__ . '/Ticket.php';
             $db = Database::getInstance()->getConnection();
 
             $query = "SELECT * FROM billets WHERE id = :billetId AND acheteur_id = :acheteurId";
@@ -266,14 +270,14 @@ class Acheteur extends User {
                 return null;
             }
 
+            // Charger le billet complet
             $billet = Billet::findById($billetId);
-            
+
             if ($billet) {
                 return $billet->getPDFPath();
             }
 
             return null;
-
         } catch (Exception $e) {
             error_log("Erreur téléchargement billet: " . $e->getMessage());
             return null;
@@ -302,9 +306,10 @@ class Acheteur extends User {
 
             $query3 = "SELECT COUNT(*) as total FROM commentaires WHERE user_id = :userId";
             $stmt3 = $db->prepare($query3);
-            $stmt3->bindParam(':userId', $this->id);
+            $stmt3->bindParam(':userId', $this->id, PDO::PARAM_INT);
             $stmt3->execute();
             $stats['total_commentaires'] = $stmt3->fetch(PDO::FETCH_ASSOC)['total'];
+
             $query4 = "SELECT COUNT(DISTINCT b.match_id) as total 
                     FROM billets b 
                     JOIN matches m ON b.match_id = m.id 
@@ -320,4 +325,5 @@ class Acheteur extends User {
             return [];
         }
     }
+
 }

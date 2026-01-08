@@ -3,17 +3,16 @@
 require_once __DIR__ . '/Equipe.php';
 require_once __DIR__ . '/categorie.php';
 
-
 class MatchSport {
-    
+
     private int $id;
     private Equipe $equipe_domicile;
     private Equipe $equipe_exterieur;
     private DateTime $date;
     private string $lieu;
-    private int $duree = 90;
+    private int $duree = 90; 
     private int $places_totales;
-    private array $categories = [];
+    private array $categories = []; 
     private string $statut = 'en_attente'; 
     private int $organisateur_id;
     private DateTime $date_creation;
@@ -67,7 +66,6 @@ class MatchSport {
 
     public function calculerNoteMoyenne(): float {
         try {
-            require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
             $query = "SELECT AVG(note) as moyenne FROM commentaires 
@@ -101,6 +99,73 @@ class MatchSport {
     public function refuser(string $raison): void {
         $this->statut = 'refusé';
         $this->update();
+    }
+
+    public function getId(): int {
+        return $this->id;
+    }
+
+    public function setId(int $id): void {
+        $this->id = $id;
+    }
+
+    public function getEquipeDomicile(): Equipe {
+        return $this->equipe_domicile;
+    }
+
+    public function getEquipeExterieur(): Equipe {
+        return $this->equipe_exterieur;
+    }
+
+    public function getDate(): DateTime {
+        return $this->date;
+    }
+
+    public function setDate(DateTime $date): void {
+        $this->date = $date;
+    }
+
+    public function getLieu(): string {
+        return $this->lieu;
+    }
+
+    public function setLieu(string $lieu): void {
+        $this->lieu = $lieu;
+    }
+
+    public function getDuree(): int {
+        return $this->duree;
+    }
+
+    public function getPlacesTotales(): int {
+        return $this->places_totales;
+    }
+
+    public function setPlacesTotales(int $places): void {
+        if ($places > 2000) {
+            throw new Exception("Maximum 2000 places autorisées.");
+        }
+        $this->places_totales = $places;
+    }
+
+    public function getStatut(): string {
+        return $this->statut;
+    }
+
+    public function setStatut(string $statut): void {
+        $this->statut = $statut;
+    }
+
+    public function getOrganisateurId(): int {
+        return $this->organisateur_id;
+    }
+
+    public function setOrganisateurId(int $id): void {
+        $this->organisateur_id = $id;
+    }
+
+    public function getDateCreation(): DateTime {
+        return $this->date_creation;
     }
 
     public function save(): bool {
@@ -142,7 +207,6 @@ class MatchSport {
 
     public function update(): bool {
         try {
-            require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
             $query = "UPDATE matches SET 
@@ -216,21 +280,22 @@ class MatchSport {
             $db = Database::getInstance()->getConnection();
 
             $query = "SELECT m.*, 
-                            e1.nom as equipe_domicile, e1.logo as logo_domicile,
-                            e2.nom as equipe_exterieur, e2.logo as logo_exterieur
-                    FROM matches m
-                    JOIN equipes e1 ON m.equipe_domicile_id = e1.id
-                    JOIN equipes e2 ON m.equipe_exterieur_id = e2.id
-                    WHERE m.statut = 'validé'";
+                                e1.nom as equipe_domicile, e1.logo as logo_domicile,
+                                e2.nom as equipe_exterieur, e2.logo as logo_exterieur
+                        FROM matches m
+                        JOIN equipes e1 ON m.equipe_domicile_id = e1.id
+                        JOIN equipes e2 ON m.equipe_exterieur_id = e2.id
+                        WHERE m.statut = 'validé'";
 
             $params = [];
 
+            // Filtre par lieu
             if (!empty($filtres['lieu'])) {
                 $query .= " AND m.lieu LIKE :lieu";
                 $params[':lieu'] = '%' . $filtres['lieu'] . '%';
             }
 
-
+            // Filtre par date
             if (!empty($filtres['date_debut'])) {
                 $query .= " AND m.date >= :date_debut";
                 $params[':date_debut'] = $filtres['date_debut'];
@@ -241,6 +306,7 @@ class MatchSport {
                 $params[':date_fin'] = $filtres['date_fin'];
             }
 
+            // Filtre par équipe
             if (!empty($filtres['equipe'])) {
                 $query .= " AND (e1.nom LIKE :equipe OR e2.nom LIKE :equipe)";
                 $params[':equipe'] = '%' . $filtres['equipe'] . '%';
@@ -285,7 +351,7 @@ class MatchSport {
         }
     }
 
-    public function getNombreBilletsVendus(): int {
+    public function getNombreBilletsVendus(): int{
         try {
             require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();

@@ -1,20 +1,25 @@
 <?php
 
 require_once __DIR__ . '/User.php';
-require_once __DIR__ . '../config/database.php';
-require_once __DIR__ . '/emailService.php';
+require_once __DIR__ . '/../config/database.php';
 
-class Admin extends User {
+
+class Admin extends User
+{
 
     private array $permissions;
 
-    public function __construct(string $nom, string $prenom, string $email, string $password) {
-        parent::__construct($nom, $prenom, $email, $password, 'actif');
-        $this->role = 'admin';
-        $this->permissions = $this->getPermission();
+    private array $stats = [];
+
+    public function __construct(string $nom, string $prenom, string $email, string $password)
+    {
+        parent::__construct($nom, $prenom, $email, $password);
+        $this->setRole('admin');
+        $this->permissions = $this->getPermissions();
     }
 
-    public function getPermission() {
+    public function getPermissions(): array
+    {
         return [
             'gerer_utilisateurs',
             'valider_matches',
@@ -27,16 +32,17 @@ class Admin extends User {
         ];
     }
 
-    public function gererUtilisateur(int $userId, string $action) {
+    public static function gererUtilisateur(int $userId, string $action): bool
+    {
         try {
             $db = Database::getInstance()->getConnection();
 
-            $status = ($action === 'activer') ? 'actif' : 'inactif';
+            $statut = ($action === 'activer') ? 'actif' : 'inactif';
 
-            $query = "UPDATE users SET status = :status WHERE id = :userId";
+            $query = "UPDATE users SET statut = :statut WHERE id = :userId";
             $stmt = $db->prepare($query);
-            $stmt->bindParam(':status', $status);
-            $stmt->bindParam(':userId', $userId);
+            $stmt->bindParam(':statut', $statut);
+            $stmt->bindParam(':userId', $userId, PDO::PARAM_INT);
 
             return $stmt->execute();
         } catch (PDOException $e) {
@@ -45,16 +51,17 @@ class Admin extends User {
         }
     }
 
-    public function validerMatch(int $matchId) {
+    public static function validerMatch(int $matchId): bool
+    {
         try {
             $db = Database::getInstance()->getConnection();
 
-            $query = "UPDATE matches SET statut = 'validé' WHERE id = :matchId AND statut = 'en_attente'";
+            $query = "UPDATE matches SET statut = 'valide' WHERE id = :matchId AND statut = 'en_attente'";
             $stmt = $db->prepare($query);
-            $stmt->bindParam(':matchId', $matchId);
+            $stmt->bindParam(':matchId', $matchId, PDO::PARAM_INT);
 
             if ($stmt->execute() && $stmt->rowCount() > 0) {
-                $this->notifierOrganisateur($matchId, 'validé');
+                // $this->notifierOrganisateur($matchId, 'validé');
                 return true;
             }
 
@@ -65,12 +72,14 @@ class Admin extends User {
         }
     }
 
-    public function refuserMatch(int $matchId, string $raison) {
+    public function refuserMatch(int $matchId, string $raison): bool
+    {
         try {
             $db = Database::getInstance()->getConnection();
+
             $db->beginTransaction();
 
-            $query = "UPDATE matches SET statut = 'refusé' WHERE id = :matchId AND statut = 'en_attente'";
+            $query = "UPDATE matches SET statut = 'refuse' WHERE id = :matchId AND statut = 'en_attente'";
             $stmt = $db->prepare($query);
             $stmt->bindParam(':matchId', $matchId, PDO::PARAM_INT);
             $stmt->execute();
@@ -78,14 +87,15 @@ class Admin extends User {
             $queryRaison = "INSERT INTO refus_matches (match_id, admin_id, raison, date_refus) 
                             VALUES (:matchId, :adminId, :raison, NOW())";
             $stmtRaison = $db->prepare($queryRaison);
-            $stmtRaison->bindParam(':matchId', $matchId);
-            $stmtRaison->bindParam(':adminId', $this->id);
+            $stmtRaison->bindParam(':matchId', $matchId, PDO::PARAM_INT);
+            $stmtRaison->bindParam(':adminId', $this->id, PDO::PARAM_INT);
             $stmtRaison->bindParam(':raison', $raison);
             $stmtRaison->execute();
 
             $db->commit();
 
-            $this->notifierOrganisateur($matchId, 'refusé', $raison);
+            // $this->notifierOrganisateur($matchId, 'refusé', $raison);
+
             return true;
         } catch (PDOException $e) {
             $db->rollBack();
@@ -94,16 +104,15 @@ class Admin extends User {
         }
     }
 
-    public function consulterStatistiquesGlobales() {
+    public static function consulterStatistiquesGlobales(): array
+    {
         try {
             $db = Database::getInstance()->getConnection();
-
-            $stats = [];
 
             $query1 = "SELECT COUNT(*) as total FROM users WHERE statut = 'actif'";
             $stats['total_utilisateurs'] = $db->query($query1)->fetch(PDO::FETCH_ASSOC)['total'];
 
-            $query2 = "SELECT COUNT(*) as total FROM matches WHERE statut = 'validé'";
+            $query2 = "SELECT COUNT(*) as total FROM matches WHERE statut = 'valide'";
             $stats['total_matches'] = $db->query($query2)->fetch(PDO::FETCH_ASSOC)['total'];
 
             $query3 = "SELECT COUNT(*) as total FROM billets";
@@ -116,8 +125,8 @@ class Admin extends User {
             $query5 = "SELECT COUNT(*) as total FROM matches WHERE statut = 'en_attente'";
             $stats['matches_en_attente'] = $db->query($query5)->fetch(PDO::FETCH_ASSOC)['total'];
 
-            $query6 = "SELECT * FROM vue_statistiques_matches ORDER BY revenus DESC LIMIT 5";
-            $stats['top_matches'] = $db->query($query6)->fetchAll(PDO::FETCH_ASSOC);
+            // $query6 = "SELECT * FROM vue_statistiques_matches ORDER BY revenus DESC LIMIT 5";
+            // $stats['top_matches'] = $db->query($query6)->fetchAll(PDO::FETCH_ASSOC);
 
             return $stats;
         } catch (PDOException $e) {
@@ -126,7 +135,8 @@ class Admin extends User {
         }
     }
 
-    public function consulterTousCommentaires(string $filtre = 'tous') {
+    public static function consulterTousCommentaires(string $filtre = 'tous'): array
+    {
         try {
             $db = Database::getInstance()->getConnection();
 
@@ -158,8 +168,10 @@ class Admin extends User {
         }
     }
 
-    public function supprimerUtilisateur(int $userId) {
+    public static function supprimerUtilisateur(int $userId): bool
+    {
         try {
+            require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
             $checkQuery = "SELECT role FROM users WHERE id = :userId";
@@ -183,8 +195,10 @@ class Admin extends User {
         }
     }
 
-    public function getTousUtilisateurs(string $role = '') {
+    public static function getTousUtilisateurs(string $role = ''): array
+    {
         try {
+            require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
             $query = "SELECT id, nom, prenom, email, role, statut, date_creation FROM users";
@@ -209,7 +223,8 @@ class Admin extends User {
         }
     }
 
-    public function modererCommentaire(int $commentaireId, string $action) {
+    public static function modererCommentaire(int $commentaireId, string $action): bool
+    {
         try {
             $db = Database::getInstance()->getConnection();
 
@@ -227,50 +242,55 @@ class Admin extends User {
         }
     }
 
-    private function notifierOrganisateur(int $matchId, string $statut, string $raison = '') {
+    // private function notifierOrganisateur(int $matchId, string $statut, string $raison = '') {
+    //     try {
+    //         require_once __DIR__ . '/../config/database.php';
+    //         require_once __DIR__ . '/emailService.php';
+    //         $db = Database::getInstance()->getConnection();
+
+    //         // Récupérer l'organisateur
+    //         $query = "SELECT u.email, u.nom, u.prenom, m.lieu 
+    //                  FROM matches m 
+    //                  JOIN users u ON m.organisateur_id = u.id 
+    //                  WHERE m.id = :matchId";
+    //         $stmt = $db->prepare($query);
+    //         $stmt->bindParam(':matchId', $matchId, PDO::PARAM_INT);
+    //         $stmt->execute();
+    //         $data = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    //         if ($data) {
+    //             $emailService = new EmailService();
+
+    //             if ($statut === 'validé') {
+    //                 $emailService->envoyerNotificationValidation(
+    //                     $data['email'],
+    //                     $data['nom'] . ' ' . $data['prenom'],
+    //                     $data['lieu']
+    //                 );
+    //             } else {
+    //                 $emailService->envoyerNotificationRefus(
+    //                     $data['email'],
+    //                     $data['nom'] . ' ' . $data['prenom'],
+    //                     $data['lieu'],
+    //                     $raison
+    //                 );
+    //             }
+    //         }
+    //     } catch (Exception $e) {
+    //         error_log("Erreur notification organisateur: " . $e->getMessage());
+    //     }
+    // }
+
+    public static function getMatchesEnAttente(): array
+    {
         try {
-            $db = Database::getInstance()->getConnection();
-
-            $query = "SELECT u.email, u.nom, u.prenom, m.lieu 
-                        FROM matches m 
-                        JOIN users u ON m.organisateur_id = u.id 
-                        WHERE m.id = :matchId";
-            $stmt = $db->prepare($query);
-            $stmt->bindParam(':matchId', $matchId, PDO::PARAM_INT);
-            $stmt->execute();
-            $data = $stmt->fetch(PDO::FETCH_ASSOC);
-
-            if ($data) {
-                $emailService = new EmailService();
-
-                if ($statut === 'validé') {
-                    $emailService->envoyerNotificationValidation(
-                        $data['email'],
-                        $data['nom'] . ' ' . $data['prenom'],
-                        $data['lieu']
-                    );
-                } else {
-                    $emailService->envoyerNotificationRefus(
-                        $data['email'],
-                        $data['nom'] . ' ' . $data['prenom'],
-                        $data['lieu'],
-                        $raison
-                    );
-                }
-            }
-        } catch (Exception $e) {
-            error_log("Erreur notification organisateur: " . $e->getMessage());
-        }
-    }
-
-    public function getMatchesEnAttente() {
-        try {
+            require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
             $query = "SELECT m.*, 
-                            e1.nom as equipe_domicile, e1.logo as logo_domicile,
-                            e2.nom as equipe_exterieur, e2.logo as logo_exterieur,
-                            u.nom as org_nom, u.prenom as org_prenom
+                                e1.nom as equipe_domicile, e1.logo as logo_domicile,
+                                e2.nom as equipe_exterieur, e2.logo as logo_exterieur,
+                                u.nom as org_nom, u.prenom as org_prenom
                         FROM matches m
                         JOIN equipes e1 ON m.equipe_domicile_id = e1.id
                         JOIN equipes e2 ON m.equipe_exterieur_id = e2.id

@@ -1,7 +1,9 @@
 <?php
-require_once __DIR__ . '/../config/setup.php';
 
-// Récupérer les filtres
+require_once __DIR__ . '/../classes/validation.php';
+require_once __DIR__ . '/../classes/MatchSport.php';
+require_once __DIR__ . '/../config/database.php';
+
 $filtres = [];
 if (isset($_GET['lieu']) && !empty($_GET['lieu'])) {
     $filtres['lieu'] = Validation::sanitizeInput($_GET['lieu']);
@@ -16,9 +18,8 @@ if (isset($_GET['date_debut']) && !empty($_GET['date_debut'])) {
 // Récupérer les matches
 $matches = MatchSport::getAll($filtres);
 
-// Récupérer tous les lieux pour le filtre
 $db = Database::getInstance()->getConnection();
-$queryLieux = "SELECT DISTINCT lieu FROM matches WHERE statut = 'validé' ORDER BY lieu";
+$queryLieux = "SELECT DISTINCT lieu FROM matches WHERE statut = 'valide' ORDER BY lieu";
 $lieux = $db->query($queryLieux)->fetchAll(PDO::FETCH_COLUMN);
 ?>
 
@@ -127,18 +128,18 @@ $lieux = $db->query($queryLieux)->fetchAll(PDO::FETCH_COLUMN);
                         <div class="p-6">
                             <div class="flex justify-between items-center mb-4">
                                 <div class="text-center flex-1">
-                                    <img src="<?= BASE_URL . '/' . htmlspecialchars($match['logo_domicile']) ?>"
+                                    <img src="'/' . htmlspecialchars($match['logo_domicile']) ?>"
                                         alt="<?= htmlspecialchars($match['equipe_domicile']) ?>"
                                         class="w-16 h-16 mx-auto mb-2 object-contain"
-                                        onerror="this.src='<?= BASE_URL ?>/uploads/default-logo.png'">
+                                        onerror="this.src='/uploads/default-logo.png'">
                                     <p class="font-semibold"><?= htmlspecialchars($match['equipe_domicile']) ?></p>
                                 </div>
                                 <div class="text-2xl font-bold text-gray-400">VS</div>
                                 <div class="text-center flex-1">
-                                    <img src="<?= BASE_URL . '/' . htmlspecialchars($match['logo_exterieur']) ?>"
+                                    <img src="<?= '/' . htmlspecialchars($match['logo_exterieur']) ?>"
                                         alt="<?= htmlspecialchars($match['equipe_exterieur']) ?>"
                                         class="w-16 h-16 mx-auto mb-2 object-contain"
-                                        onerror="this.src='<?= BASE_URL ?>/uploads/default-logo.png'">
+                                        onerror="this.src='/uploads/default-logo.png'">
                                     <p class="font-semibold"><?= htmlspecialchars($match['equipe_exterieur']) ?></p>
                                 </div>
                             </div>

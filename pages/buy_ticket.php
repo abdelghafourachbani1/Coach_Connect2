@@ -1,8 +1,15 @@
 <?php
-require_once __DIR__ . '/../config/setup.php';
 
-// Vérifier l'authentification
-if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] !== 'acheteur') {
+require_once __DIR__ . '/../classes/MatchSport.php';
+require_once __DIR__ . '/../classes/categorie.php';
+require_once __DIR__ . '/../classes/Acheteur.php';
+require_once __DIR__ . '/../classes/validation.php';
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+    if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] !== 'acheteur') {
     header('Location: ../auth/login.php');
     exit;
 }
@@ -78,7 +85,6 @@ for ($i = 1; $i <= min(50, $categorie->getPlacesDisponibles()); $i++) {
 </head>
 
 <body class="bg-gray-50">
-    <?php include __DIR__ . '/../includes/navbar.php'; ?>
 
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <a href="match_details.php?id=<?= $matchId ?>" class="text-blue-600 hover:underline mb-4 inline-block">
@@ -193,7 +199,7 @@ for ($i = 1; $i <= min(50, $categorie->getPlacesDisponibles()); $i++) {
                 </form>
             <?php endif; ?>
         </div>
-    </div><?php include __DIR__ . '/../includes/footer.php'; ?>
+    </div>
 </body>
 
 </html>

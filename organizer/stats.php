@@ -1,7 +1,10 @@
 <?php
-require_once __DIR__ . '/../config/setup.php';
 
-// Vérifier l'authentification organisateur
+require_once __DIR__ . '/../classes/Organisateur.php';
+require_once __DIR__ . '/../classes/MatchSport.php';
+
+session_start();
+
 if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] !== 'organisateur') {
     header('Location: ../auth/login.php');
     exit;
@@ -31,7 +34,6 @@ if (!$match) {
     exit;
 }
 
-// Récupérer les statistiques du match
 try {
     $stats = $organisateur->consulterStatistiques($matchId);
     $commentaires = $organisateur->consulterCommentaires($matchId);
@@ -64,10 +66,10 @@ try {
         <div class="bg-white rounded-lg shadow-lg p-8 mb-8">
             <div class="flex items-center justify-between">
                 <div class="flex items-center space-x-6">
-                    <img src="<?= BASE_URL . '/' . htmlspecialchars($match->getEquipeDomicile()->getLogo()) ?>"
+                    <img src="<?= '/' . htmlspecialchars($match->getEquipeDomicile()->getLogo()) ?>"
                         alt="<?= htmlspecialchars($match->getEquipeDomicile()->getNom()) ?>"
                         class="w-20 h-20 object-contain"
-                        onerror="this.src='<?= BASE_URL ?>/uploads/default-logo.png'">
+                        onerror="this.src='/uploads/default-logo.png'">
                     <div>
                         <h1 class="text-3xl font-bold mb-2">
                             <?= htmlspecialchars($match->getEquipeDomicile()->getNom()) ?> vs
@@ -78,10 +80,10 @@ try {
                             📍 <?= htmlspecialchars($match->getLieu()) ?>
                         </p>
                     </div>
-                    <img src="<?= BASE_URL . '/' . htmlspecialchars($match->getEquipeExterieur()->getLogo()) ?>"
+                    <img src="<?='/' . htmlspecialchars($match->getEquipeExterieur()->getLogo()) ?>"
                         alt="<?= htmlspecialchars($match->getEquipeExterieur()->getNom()) ?>"
                         class="w-20 h-20 object-contain"
-                        onerror="this.src='<?= BASE_URL ?>/uploads/default-logo.png'">
+                        onerror="this.src='/uploads/default-logo.png'">
                 </div>
             </div>
         </div>

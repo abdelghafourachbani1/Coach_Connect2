@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../classes/validation.php';
+require_once __DIR__ . '/../classes/Acheteur.php';
 
 $error = '';
 $errors = [];
@@ -8,27 +9,29 @@ $errors = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nom = $_POST['nom'];
     $prenom = $_POST['prenom'];
-    $email = $_POST['email'] ;
-    $password = $_POST['password'] ?? '';
-    $confirmPassword = $_POST['confirm_password'] ?? '';
+    $email = $_POST['email'];
+    $password = $_POST['password'];
+    $confirmPassword = $_POST['confirm_password'];
 
     if (empty($nom) || empty($prenom) || empty($email) || empty($password)) {
         $error = "Tous les champs sont obligatoires.";
-    } elseif (Validation::validerNom($nom) || Validation::validerNom($prenom)) {
+    } elseif (!Validation::validerNom($nom) || !Validation::validerNom($prenom)) {
         $error = "Le nom et le prénom ne doivent contenir que des lettres.";
-    } elseif (Validation::validerEmail($email)) {
+    } elseif (!Validation::validerEmail($email)) {
         $error = "L'adresse email n'est pas valide.";
-    } elseif (Validation::validerMotDePasse($password)) {
+    } elseif (!Validation::validerMotDePasse($password)) {
         $error = "Le mot de passe doit contenir au moins 8 caractères, une majuscule et un chiffre.";
     } elseif ($password !== $confirmPassword) {
         $error = "Les mots de passe ne correspondent pas.";
     } else {
         try {
+            // Créer un nouvel acheteur
             $acheteur = new Acheteur($nom, $prenom, $email, $password);
 
             if ($acheteur->save()) {
-                $emailService = new EmailService();
-                $emailService->envoyerConfirmationInscription($email, $nom . ' ' . $prenom);
+                // $emailService = new EmailService();
+                // $emailService->envoyerConfirmationInscription($email, $nom . ' ' . $prenom);
+
                 header('Location: login.php?registered=1');
                 exit;
             } else {

@@ -1,13 +1,14 @@
 <?php
-require_once __DIR__ . '/../config/setup.php';
+require_once __DIR__ . '/../classes/Organisateur.php';
+require_once __DIR__ . '/../classes/validation.php';
 
-// Vérifier l'authentification organisateur
+session_start();
+
 if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] !== 'organisateur') {
     header('Location: ../auth/login.php');
     exit;
 }
 
-// Vérifier l'ID du match
 if (!isset($_GET['id'])) {
     header('Location: my_matches.php');
     exit;
@@ -15,7 +16,6 @@ if (!isset($_GET['id'])) {
 
 $matchId = (int)$_GET['id'];
 
-// Charger l'organisateur
 $organisateur = Organisateur::findById($_SESSION['user_id']);
 
 if (!$organisateur) {
@@ -23,7 +23,6 @@ if (!$organisateur) {
     exit;
 }
 
-// Supprimer le match
 try {
     if ($organisateur->supprimerMatch($matchId)) {
         $_SESSION['success'] = "Match supprimé avec succès.";

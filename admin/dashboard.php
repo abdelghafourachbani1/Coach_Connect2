@@ -1,5 +1,14 @@
 <?php
-require_once __DIR__ . '/../config/setup.php';
+
+require_once __DIR__ . '/../classes/Admin.php';
+require_once __DIR__ . '/../classes/statistiques.php';
+require_once __DIR__ . '/stats.php';
+require_once __DIR__ . '/../classes/Acheteur.php';
+require_once __DIR__ . '/../classes/Organisateur.php';
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] !== 'admin') {
     header('Location: ../auth/login.php');
@@ -13,9 +22,10 @@ if (!$admin) {
     exit;
 }
 
-$stats = $admin->consulterStatistiquesGlobales();
+$stats = Admin::consulterStatistiquesGlobales();
 
-$matchesEnAttente = $admin->getMatchesEnAttente();
+$matchesEnAttente = Admin::getMatchesEnAttente();
+
 ?>
 
 <!DOCTYPE html>
@@ -29,7 +39,6 @@ $matchesEnAttente = $admin->getMatchesEnAttente();
 </head>
 
 <body class="bg-gray-50">
-    <?php include __DIR__ . '/../includes/navbar.php'; ?>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="flex justify-between items-center mb-8">
@@ -158,35 +167,9 @@ $matchesEnAttente = $admin->getMatchesEnAttente();
             <?php endif; ?>
         </div>
 
-        <!-- Top Matches (via VUE SQL) -->
-        <div class="bg-white rounded-lg shadow-lg p-6">
-            <h2 class="text-xl font-bold mb-6">Top 5 des matches les plus populaires</h2>
 
-            <?php if (empty($stats['top_matches'])): ?>
-                <p class="text-gray-600 text-center py-8">Aucune donnée disponible.</p>
-            <?php else: ?>
-                <div class="space-y-4">
-                    <?php foreach ($stats['top_matches'] as $index => $topMatch): ?>
-                        <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-                            <div class="flex items-center space-x-4">
-                                <div class="text-2xl font-bold text-gray-400">#<?= $index + 1 ?></div>
-                                <div>
-                                    <p class="font-semibold"><?= htmlspecialchars($topMatch['equipe_domicile'] . ' vs ' . $topMatch['equipe_exterieur']) ?></p>
-                                    <p class="text-sm text-gray-600"><?= htmlspecialchars($topMatch['lieu']) ?></p>
-                                </div>
-                            </div>
-                            <div class="text-right">
-                                <p class="text-lg font-bold text-blue-600"><?= $topMatch['billets_vendus'] ?> billets</p>
-                                <p class="text-sm text-gray-600"><?= number_format($topMatch['revenus'], 2) ?> DH</p>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
-        </div>
     </div>
 
-    <?php include __DIR__ . '/../includes/footer.php'; ?>
 </body>
 
 </html>

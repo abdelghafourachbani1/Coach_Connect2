@@ -1,11 +1,13 @@
 <?php
-require_once __DIR__ . '/../config/setup.php';
+    require_once __DIR__ . '/../classes/Admin.php';
 
-if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] !== 'admin') {
+    // Vérifier l'authentification admin
+    if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] !== 'admin') {
     header('Location: ../auth/login.php');
     exit;
 }
 
+// Charger l'admin
 $admin = Admin::findById($_SESSION['user_id']);
 
 if (!$admin) {
@@ -13,12 +15,13 @@ if (!$admin) {
     exit;
 }
 
+// Gérer les actions
 if (isset($_GET['action']) && isset($_GET['user_id'])) {
     $userId = (int)$_GET['user_id'];
     $action = $_GET['action'];
 
     if ($action === 'activer' || $action === 'desactiver') {
-        if ($admin->gererUtilisateur($userId, $action)) {
+        if (Admin::gererUtilisateur($userId, $action)) {
             $_SESSION['success'] = "Utilisateur " . ($action === 'activer' ? 'activé' : 'désactivé') . " avec succès.";
         } else {
             $_SESSION['error'] = "Erreur lors de la modification de l'utilisateur.";
@@ -29,8 +32,9 @@ if (isset($_GET['action']) && isset($_GET['user_id'])) {
     exit;
 }
 
+// Filtre par rôle
 $roleFilter = $_GET['role'] ?? '';
-$users = $admin->getTousUtilisateurs($roleFilter);
+$users = Admin::getTousUtilisateurs($roleFilter);
 ?>
 
 <!DOCTYPE html>

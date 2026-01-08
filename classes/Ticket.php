@@ -3,15 +3,8 @@
 require_once __DIR__ . '/MatchSport.php';
 require_once __DIR__ . '/categorie.php';
 
-/**
- * Classe Billet (Ticket)
- * Représente un billet acheté pour un match
- * Agrégation: référence un Match (existe indépendamment)
- */
-class Billet
-{
+class Billet {
 
-    // Propriétés
     private int $id;
     private string $numero_place;
     private Categorie $categorie;
@@ -21,15 +14,7 @@ class Billet
     private float $prix_paye;
     private string $qr_code;
 
-    /**
-     * Constructeur - Agrégation
-     * @param MatchSport $match
-     * @param Categorie $cat
-     * @param string $place
-     * @param int $acheteurId
-     */
-    public function __construct(MatchSport $match, Categorie $cat, string $place, int $acheteurId)
-    {
+    public function __construct(MatchSport $match, Categorie $cat, string $place, int $acheteurId){
         $this->match = $match;
         $this->categorie = $cat;
         $this->numero_place = $place;
@@ -39,13 +24,7 @@ class Billet
         $this->qr_code = $this->genererQRCode();
     }
 
-    /**
-     * Générer un QR Code unique pour le billet
-     * @return string
-     */
-    public function genererQRCode(): string
-    {
-        // Format: MATCH_ID-CATEGORIE_ID-PLACE-TIMESTAMP
+    public function genererQRCode(): string{
         $data = sprintf(
             "%d-%d-%s-%d",
             $this->match->getId(),
@@ -54,28 +33,17 @@ class Billet
             time()
         );
 
-        // Hash MD5 pour un code unique
         return strtoupper(md5($data));
     }
 
-    /**
-     * Obtenir le chemin du PDF du billet
-     * @return string
-     */
-    public function getPDFPath(): string
-    {
+    public function getPDFPath(): string{
         $uploadDir = __DIR__ . '/../uploads/billets/';
         $filename = 'billet_' . $this->id . '_' . $this->qr_code . '.pdf';
 
         return $uploadDir . $filename;
     }
 
-    /**
-     * Obtenir toutes les informations du billet
-     * @return array
-     */
-    public function getInfos(): array
-    {
+    public function getInfos(): array{
         return [
             'id' => $this->id,
             'numero_place' => $this->numero_place,
@@ -92,103 +60,63 @@ class Billet
         ];
     }
 
-    // ============ GETTERS & SETTERS ============
-
-    /**
-     * @return int
-     */
-    public function getId(): int
-    {
+    public function getId(): int{
         return $this->id;
     }
 
-    /**
-     * @param int $id
-     */
-    public function setId(int $id): void
-    {
+    public function setId(int $id): void{
         $this->id = $id;
     }
 
-    /**
-     * @return string
-     */
-    public function getNumeroPlace(): string
-    {
+    public function getNumeroPlace(): string{
         return $this->numero_place;
     }
 
-    /**
-     * @return Categorie
-     */
     public function getCategorie(): Categorie
     {
         return $this->categorie;
     }
 
-    /**
-     * @return MatchSport
-     */
     public function getMatch(): MatchSport
     {
         return $this->match;
     }
 
-    /**
-     * @return int
-     */
     public function getAcheteurId(): int
     {
         return $this->acheteur_id;
     }
 
-    /**
-     * @return DateTime
-     */
     public function getDateAchat(): DateTime
     {
         return $this->date_achat;
     }
 
-    /**
-     * @return float
-     */
     public function getPrixPaye(): float
     {
         return $this->prix_paye;
     }
 
-    /**
-     * @return string
-     */
     public function getQrCode(): string
     {
         return $this->qr_code;
     }
 
-    /**
-     * @param string $qr_code
-     */
     public function setQrCode(string $qr_code): void
     {
         $this->qr_code = $qr_code;
     }
 
-    /**
-     * Sauvegarder le billet
-     * @return bool
-     */
-    public function save(): bool
-    {
+    public function save(): bool{
         try {
             require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
             $query = "INSERT INTO billets 
-                     (match_id, categorie_id, acheteur_id, numero_place, 
-                      prix_paye, date_achat, qr_code) 
-                     VALUES (:match_id, :categorie_id, :acheteur_id, :numero_place, 
-                             :prix_paye, :date_achat, :qr_code)";
+                        (match_id, categorie_id, acheteur_id, numero_place, 
+                        prix_paye, date_achat, qr_code) 
+                        VALUES (:match_id, :categorie_id, :acheteur_id, :numero_place, 
+                                :prix_paye, :date_achat, :qr_code)";
 
             $stmt = $db->prepare($query);
             $stmt->bindValue(':match_id', $this->match->getId(), PDO::PARAM_INT);
@@ -212,13 +140,7 @@ class Billet
         }
     }
 
-    /**
-     * Charger un billet par son ID
-     * @param int $id
-     * @return Billet|null
-     */
-    public static function findById(int $id): ?Billet
-    {
+    public static function findById(int $id): ?Billet {
         try {
             require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
@@ -255,14 +177,8 @@ class Billet
         }
     }
 
-    /**
-     * Annuler un billet (si le match n'a pas commencé)
-     * @return bool
-     */
-    public function annuler(): bool
-    {
+    public function annuler(): bool {
         try {
-            // Vérifier que le match n'a pas commencé
             $now = new DateTime();
             if ($this->match->getDate() <= $now) {
                 throw new Exception("Impossible d'annuler un billet pour un match déjà commencé.");
@@ -293,12 +209,7 @@ class Billet
         }
     }
 
-    /**
-     * Vérifier si le billet est valide
-     * @return bool
-     */
-    public function estValide(): bool
-    {
+    public function estValide(): bool {
         return !empty($this->qr_code) && $this->id > 0;
     }
 }

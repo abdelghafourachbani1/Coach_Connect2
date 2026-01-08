@@ -1,27 +1,25 @@
 <?php
-require_once __DIR__ . '/../config/setup.php';
 
-// Vérifier l'authentification organisateur
+require_once __DIR__ . '/../classes/Organisateur.php';
+
+session_start();
+
 if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] !== 'organisateur') {
     header('Location: ../auth/login.php');
     exit;
 }
 
-// Charger l'organisateur
-$organisateur = Organisateur::findById($_SESSION['user_id']);
+    $organisateur = Organisateur::findById($_SESSION['user_id']);
 
-if (!$organisateur) {
+    if (!$organisateur) {
     header('Location: ../auth/logout.php');
     exit;
 }
 
-// Filtre
 $filtre = $_GET['filtre'] ?? 'tous';
 
-// Récupérer les matches
 $matches = $organisateur->getMesMatches($filtre);
 
-// Dashboard de l'organisateur
 $dashboard = $organisateur->getDashboard();
 ?>
 
@@ -36,7 +34,6 @@ $dashboard = $organisateur->getDashboard();
 </head>
 
 <body class="bg-gray-50">
-    <?php include __DIR__ . '/../includes/navbar.php'; ?>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="flex justify-between items-center mb-8">
@@ -107,10 +104,10 @@ $dashboard = $organisateur->getDashboard();
                             <div class="flex justify-between items-start">
                                 <div class="flex-1">
                                     <div class="flex items-center space-x-4 mb-3">
-                                        <img src="<?= BASE_URL . '/' . htmlspecialchars($match['logo_domicile']) ?>"
+                                        <img src="<?= '/' . htmlspecialchars($match['logo_domicile']) ?>"
                                             alt="<?= htmlspecialchars($match['equipe_domicile']) ?>"
                                             class="w-12 h-12 object-contain"
-                                            onerror="this.src='<?= BASE_URL ?>/uploads/default-logo.png'">
+                                            onerror="this.src='/uploads/default-logo.png'">
                                         <div class="text-xl font-bold">
                                             <?= htmlspecialchars($match['equipe_domicile']) ?>
                                         </div>
@@ -118,10 +115,10 @@ $dashboard = $organisateur->getDashboard();
                                         <div class="text-xl font-bold">
                                             <?= htmlspecialchars($match['equipe_exterieur']) ?>
                                         </div>
-                                        <img src="<?= BASE_URL . '/' . htmlspecialchars($match['logo_exterieur']) ?>"
+                                        <img src="<?= '/' . htmlspecialchars($match['logo_exterieur']) ?>"
                                             alt="<?= htmlspecialchars($match['equipe_exterieur']) ?>"
                                             class="w-12 h-12 object-contain"
-                                            onerror="this.src='<?= BASE_URL ?>/uploads/default-logo.png'">
+                                            onerror="this.src='/uploads/default-logo.png'">
                                     </div>
 
                                     <div class="grid grid-cols-3 gap-4 text-sm text-gray-600">
@@ -189,7 +186,6 @@ $dashboard = $organisateur->getDashboard();
         </div>
     </div>
 
-    <?php include __DIR__ . '/../includes/footer.php'; ?>
 </body>
 
 </html>

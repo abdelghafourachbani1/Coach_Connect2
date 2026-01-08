@@ -1,7 +1,14 @@
 <?php
-require_once __DIR__ . '/../config/setup.php';
 
-// Vérifier l'ID du match
+require_once __DIR__ . '/../classes/MatchSport.php';
+require_once __DIR__ . '/../classes/categorie.php';
+require_once __DIR__ . '/../classes/commentaire.php';
+require_once __DIR__ . '/../classes/Acheteur.php';
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
 if (!isset($_GET['id']) || empty($_GET['id'])) {
     header('Location: matches.php');
     exit;
@@ -20,13 +27,10 @@ if (!$match) {
 // Récupérer les catégories
 $categories = Categorie::getByMatch($matchId);
 
-// Récupérer les commentaires validés
-$commentaires = Commentaire::getByMatch($matchId, 'validé');
+$commentaires = Commentaire::getByMatch($matchId, 'valide');
 
-// Calculer la note moyenne
 $noteMoyenne = $match->calculerNoteMoyenne();
 
-// Vérifier si l'utilisateur peut commenter
 $peutCommenter = false;
 if (isset($_SESSION['user_id']) && $_SESSION['user_role'] === 'acheteur') {
     $acheteur = Acheteur::findById($_SESSION['user_id']);
@@ -59,7 +63,6 @@ $placesDisponibles = $match->calculerPlacesDisponibles();
 </head>
 
 <body class="bg-gray-50">
-    <?php include __DIR__ . '/../includes/navbar.php'; ?>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <!-- Retour -->
@@ -72,10 +75,10 @@ $placesDisponibles = $match->calculerPlacesDisponibles();
             <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
                 <!-- Équipe domicile -->
                 <div class="text-center">
-                    <img src="<?= BASE_URL . '/' . htmlspecialchars($match->getEquipeDomicile()->getLogo()) ?>"
+                    <img src="<?= '/' . htmlspecialchars($match->getEquipeDomicile()->getLogo()) ?>"
                         alt="<?= htmlspecialchars($match->getEquipeDomicile()->getNom()) ?>"
                         class="w-32 h-32 mx-auto mb-4 object-contain"
-                        onerror="this.src='<?= BASE_URL ?>/uploads/default-logo.png'">
+                        onerror="this.src='/uploads/default-logo.png'">
                     <h2 class="text-2xl font-bold"><?= htmlspecialchars($match->getEquipeDomicile()->getNom()) ?></h2>
                     <p class="text-gray-600">Domicile</p>
                 </div>
@@ -95,10 +98,10 @@ $placesDisponibles = $match->calculerPlacesDisponibles();
 
                 <!-- Équipe extérieur -->
                 <div class="text-center">
-                    <img src="<?= BASE_URL . '/' . htmlspecialchars($match->getEquipeExterieur()->getLogo()) ?>"
+                    <img src="<?= '/' . htmlspecialchars($match->getEquipeExterieur()->getLogo()) ?>"
                         alt="<?= htmlspecialchars($match->getEquipeExterieur()->getNom()) ?>"
                         class="w-32 h-32 mx-auto mb-4 object-contain"
-                        onerror="this.src='<?= BASE_URL ?>/uploads/default-logo.png'">
+                        onerror="this.src='/uploads/default-logo.png'">
                     <h2 class="text-2xl font-bold"><?= htmlspecialchars($match->getEquipeExterieur()->getNom()) ?></h2>
                     <p class="text-gray-600">Extérieur</p>
                 </div>
@@ -217,7 +220,6 @@ $placesDisponibles = $match->calculerPlacesDisponibles();
         </div>
     </div>
 
-    <?php include __DIR__ . '/../includes/footer.php'; ?>
 </body>
 
 </html>

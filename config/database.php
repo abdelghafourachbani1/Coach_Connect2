@@ -17,7 +17,7 @@ class Database {
     public static function getInstance($dsn = null, $username = null, $password = null)
     {
         if (self::$instance === null) {
-            $dsn = $dsn ?? 'mysql:host=localhost;dbname=coachconnect';
+            $dsn = $dsn ?? 'mysql:host=localhost;dbname=sport_ticket';
             $username = $username ?? 'adbelghafour';
             $password = $password ?? 'adbelghafour';
             self::$instance = new Database($dsn, $username, $password);

@@ -55,8 +55,7 @@ CREATE TABLE billets (
     qr_code VARCHAR(255) NOT NULL UNIQUE,
     FOREIGN KEY (match_id) REFERENCES matches(id) ON DELETE CASCADE,
     FOREIGN KEY (categorie_id) REFERENCES categories(id) ON DELETE CASCADE,
-    FOREIGN KEY (acheteur_id) REFERENCES users(id) ON DELETE CASCADE,
-    UNIQUE KEY unique_place (match_id, categorie_id, numero_place)
+    FOREIGN KEY (acheteur_id) REFERENCES users(id) ON DELETE CASCADE
 )
 
 CREATE TABLE commentaires (
@@ -68,8 +67,7 @@ CREATE TABLE commentaires (
     date_creation DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     statut ENUM('en_attente', 'valide', 'refuse') NOT NULL DEFAULT 'en_attente',
     FOREIGN KEY (match_id) REFERENCES matches(id) ON DELETE CASCADE,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    UNIQUE KEY unique_commentaire_user (match_id, user_id)
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) 
 
 CREATE TABLE refus_matches (
@@ -82,3 +80,8 @@ date_refus DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 FOREIGN KEY (match_id) REFERENCES matches(id) ON DELETE CASCADE,
 FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE CASCADE
 )
+
+
+| Admin        | [admin@sport.com](mailto:admin@sport.com) | **Admin@123**    |
+| Organisateur | [org@sport.com](mailto:org@sport.com)     | **Org@123**      |
+| Acheteur     | [user@sport.com](mailto:user@sport.com)   | **User@123**     |

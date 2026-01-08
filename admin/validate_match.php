@@ -1,5 +1,9 @@
 <?php
-require_once __DIR__ . '/../config/setup.php';
+require_once __DIR__ . '/../classes/Admin.php';
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] !== 'admin') {
     header('Location: ../auth/login.php');
@@ -20,7 +24,7 @@ if (!$admin) {
     exit;
 }
 
-if ($admin->validerMatch($matchId)) {
+if (Admin::validerMatch($matchId)) {
     $_SESSION['success'] = "Match validé avec succès ! L'organisateur a été notifié par email.";
 } else {
     $_SESSION['error'] = "Erreur lors de la validation du match.";

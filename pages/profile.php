@@ -1,7 +1,12 @@
 <?php
-require_once __DIR__ . '/../config/setup.php';
 
-// Vérifier l'authentification
+require_once __DIR__ . '/../classes/validation.php';
+require_once __DIR__ . '/../classes/Acheteur.php';
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
 if (!isset($_SESSION['user_id'])) {
     header('Location: ../auth/login.php');
     exit;

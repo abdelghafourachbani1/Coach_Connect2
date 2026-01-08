@@ -1,11 +1,19 @@
 <?php
-require_once __DIR__ . '/../config/setup.php';
+
+if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+
+        require_once __DIR__ . '/../classes/Admin.php';
+require_once __DIR__ . '/../classes/statistiques.php';
+
 
 if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] !== 'admin') {
     header('Location: ../auth/login.php');
     exit;
 }
 
+// Charger l'admin
 $admin = Admin::findById($_SESSION['user_id']);
 
 if (!$admin) {
@@ -35,7 +43,6 @@ $statsMensuelles = Statistiques::getStatistiquesMensuelles($anneeActuelle);
 </head>
 
 <body class="bg-gray-50">
-    <?php include __DIR__ . '/../includes/navbar.php'; ?>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="flex justify-between items-center mb-8">
@@ -45,7 +52,6 @@ $statsMensuelles = Statistiques::getStatistiquesMensuelles($anneeActuelle);
             </a>
         </div>
 
-        <!-- Statistiques globales -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             <div class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg shadow-lg p-6 text-white">
                 <p class="text-sm opacity-90">Utilisateurs actifs</p>
@@ -84,122 +90,12 @@ $statsMensuelles = Statistiques::getStatistiquesMensuelles($anneeActuelle);
             </div>
         </div>
 
-        <!-- Graphique des ventes mensuelles -->
-        <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
-            <h2 class="text-xl font-bold mb-6">Évolution des ventes en <?= $anneeActuelle ?></h2>
-            <canvas id="chartVentes" height="80"></canvas>
-        </div>
 
-        <!-- Top 10 matches les plus populaires -->
-        <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
-            <h2 class="text-xl font-bold mb-6">Top 10 des matches les plus populaires</h2>
-
-            <?php if (empty($matchesPopulaires)): ?>
-                <p class="text-gray-600 text-center py-8">Aucune donnée disponible.</p>
-            <?php else: ?>
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Rang</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Match</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Lieu</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Billets vendus</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Revenus</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Note</th>
-                            </tr>
-                        </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
-                            <?php foreach ($matchesPopulaires as $index => $match): ?>
-                                <tr>
-                                    <td class="px-6 py-4 whitespace-nowrap">
-                                        <span class="text-2xl font-bold text-gray-400">#<?= $index + 1 ?></span>
-                                    </td>
-                                    <td class="px-6 py-4">
-                                        <div class="text-sm font-medium text-gray-900">
-                                            <?= htmlspecialchars($match['equipe_domicile'] . ' vs ' . $match['equipe_exterieur']) ?>
-                                        </div>
-                                        <div class="text-sm text-gray-500">
-                                            <?= date('d/m/Y', strtotime($match['date'])) ?>
-                                        </div>
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                                        <?= htmlspecialchars($match['lieu']) ?>
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap">
-                                        <span class="text-lg font-bold text-blue-600"><?= $match['billets_vendus'] ?></span>
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap">
-                                        <span class="text-lg font-bold text-green-600"><?= number_format($match['revenus'], 2) ?> DH</span>
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap">
-                                        <?php if ($match['note_moyenne']): ?>
-                                            <div class="flex items-center">
-                                                <span class="text-yellow-500 mr-1">★</span>
-                                                <span class="font-semibold"><?= number_format($match['note_moyenne'], 1) ?></span>
-                                            </div>
-                                        <?php else: ?>
-                                            <span class="text-gray-400">-</span>
-                                        <?php endif; ?>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-            <?php endif; ?>
-        </div>
-
-        <!-- Top 10 utilisateurs les plus actifs -->
-        <div class="bg-white rounded-lg shadow-lg p-6">
-            <h2 class="text-xl font-bold mb-6">Top 10 des utilisateurs les plus actifs</h2>
-
-            <?php if (empty($utilisateursActifs)): ?>
-                <p class="text-gray-600 text-center py-8">Aucune donnée disponible.</p>
-            <?php else: ?>
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Rang</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Utilisateur</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Billets achetés</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Montant dépensé</th>
-                            </tr>
-                        </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
-                            <?php foreach ($utilisateursActifs as $index => $user): ?>
-                                <tr>
-                                    <td class="px-6 py-4 whitespace-nowrap">
-                                        <span class="text-2xl font-bold text-gray-400">#<?= $index + 1 ?></span>
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap">
-                                        <div class="text-sm font-medium text-gray-900">
-                                            <?= htmlspecialchars($user['prenom'] . ' ' . $user['nom']) ?>
-                                        </div>
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                                        <?= htmlspecialchars($user['email']) ?>
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap">
-                                        <span class="text-lg font-bold text-purple-600"><?= $user['total_billets'] ?></span>
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap">
-                                        <span class="text-lg font-bold text-green-600"><?= number_format($user['montant_depense'], 2) ?> DH</span>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-            <?php endif; ?>
-        </div>
     </div>
 
-    <?php include __DIR__ . '/../includes/footer.php'; ?>
 
     <script>
+        // Graphique des ventes mensuelles
         const ctx = document.getElementById('chartVentes').getContext('2d');
 
         const mois = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
