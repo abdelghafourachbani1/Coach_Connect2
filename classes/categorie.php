@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/../config/database.php';
+
 class Categorie {
 
     private int $id;
@@ -14,25 +16,32 @@ class Categorie {
         $this->places_disponibles = $places;
     }
 
-    public function getPrix(): float{
-        return $this->prix;
-    }
+    public function getPrix(): float{return $this->prix;}
 
-    public function getNom(): string {
-        return $this->nom;
-    }
+    public function getNom(): string {return $this->nom;}
 
-    public function getPlacesDisponibles(): int {
-        return $this->places_disponibles;
-    }
+    public function getPlacesDisponibles(): int {return $this->places_disponibles;}
 
-    public function reserverPlace(): bool {
+    public function getId(): int{return $this->id;}
+
+    public function setId(int $id): void{$this->id = $id;}
+
+    public function setNom(string $nom): void {$this->nom = $nom;}
+
+    public function setPrix(float $prix): void{$this->prix = $prix;}
+
+    public function setPlacesDisponibles(int $places): void {$this->places_disponibles = $places;}
+
+    public function getMatchId(): int {return $this->match_id;}
+
+    public function setMatchId(int $matchId): void{$this->match_id = $matchId;}
+
+    public function reserverPlace(): bool{
         if ($this->places_disponibles <= 0) {
             return false;
         }
 
         try {
-            require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
             $query = "UPDATE categories SET places_disponibles = places_disponibles - 1 
@@ -69,38 +78,7 @@ class Categorie {
         }
     }
 
-    public function getId(): int{
-        return $this->id;
-    }
-
-    public function setId(int $id): void
-    {
-        $this->id = $id;
-    }
-
-    public function setNom(string $nom): void {
-        $this->nom = $nom;
-    }
-
-    public function setPrix(float $prix): void{
-        $this->prix = $prix;
-    }
-
-    public function setPlacesDisponibles(int $places): void {
-        $this->places_disponibles = $places;
-    }
-
-    public function getMatchId(): int {
-        return $this->match_id;
-    }
-
-    public function setMatchId(int $matchId): void
-    {
-        $this->match_id = $matchId;
-    }
-
-    public function save(): bool
-    {
+    public function save(): bool{
         try {
             $db = Database::getInstance()->getConnection();
 
@@ -213,4 +191,5 @@ class Categorie {
             return 0;
         }
     }
+
 }

@@ -102,7 +102,6 @@ class Acheteur extends User {
     public function consulterHistorique(): array {
         try {
             $db = Database::getInstance()->getConnection();
-
             $query = "SELECT b.*, 
                                 m.date as match_date, m.lieu, m.statut as match_statut,
                                 e1.nom as equipe_domicile, e1.logo as logo_domicile,
@@ -128,23 +127,6 @@ class Acheteur extends User {
         }
     }
 
-    // public function genererPDFRecapitulatif(): ?string {
-    //     try {
-    //         require_once __DIR__ . '/pdfGenerator.php';
-
-    //         $billets = $this->consulterHistorique();
-
-    //         if (empty($billets)) {
-    //             return null;
-    //         }
-
-    //         return PdfGenerator::genererRecapitulatifBillets($billets, $this);
-    //     } catch (Exception $e) {
-    //         error_log("Erreur génération PDF récapitulatif: " . $e->getMessage());
-    //         return null;
-    //     }
-    // }
-
     public function laisserCommentaire(MatchSport $match, string $texte, int $note): ?Commentaire {
         try {
             $db = Database::getInstance()->getConnection();
@@ -152,7 +134,6 @@ class Acheteur extends User {
             if (!$match->estTermine()) {
                 throw new Exception("Vous ne pouvez commenter qu'après la fin du match.");
             }
-
             $queryCheck = "SELECT COUNT(*) as total FROM billets 
                             WHERE match_id = :matchId AND acheteur_id = :acheteurId";
             $stmtCheck = $db->prepare($queryCheck);
@@ -192,7 +173,6 @@ class Acheteur extends User {
 
     public function peutCommenter(int $matchId): bool {
         try {
-            require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
             $queryMatch = "SELECT statut, date FROM matches WHERE id = :matchId";
@@ -234,7 +214,6 @@ class Acheteur extends User {
 
     public function getNombreBilletsMatch(int $matchId): int {
         try {
-            require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
             $query = "SELECT COUNT(*) as total FROM billets 
@@ -252,41 +231,8 @@ class Acheteur extends User {
         }
     }
 
-    public function telechargerBillet(int $billetId): ?string {
-        try {
-            require_once __DIR__ . '/../config/database.php';
-            require_once __DIR__ . '/Ticket.php';
-            $db = Database::getInstance()->getConnection();
-
-            $query = "SELECT * FROM billets WHERE id = :billetId AND acheteur_id = :acheteurId";
-            $stmt = $db->prepare($query);
-            $stmt->bindParam(':billetId', $billetId, PDO::PARAM_INT);
-            $stmt->bindParam(':acheteurId', $this->id, PDO::PARAM_INT);
-            $stmt->execute();
-
-            $billetData = $stmt->fetch(PDO::FETCH_ASSOC);
-
-            if (!$billetData) {
-                return null;
-            }
-
-            // Charger le billet complet
-            $billet = Billet::findById($billetId);
-
-            if ($billet) {
-                return $billet->getPDFPath();
-            }
-
-            return null;
-        } catch (Exception $e) {
-            error_log("Erreur téléchargement billet: " . $e->getMessage());
-            return null;
-        }
-    }
-
     public function getStatistiques(): array {
         try {
-            require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
             $stats = [];

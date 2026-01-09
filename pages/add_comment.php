@@ -8,18 +8,18 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-// if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] !== 'acheteur') {
-//     header('Location: ../auth/login.php');
-//     exit;
-// }
+if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] !== 'acheteur') {
+    header('Location: ../auth/login.php');
+    exit;
+}
 
-// Vérifier l'ID du match
-if (!isset($_GET['match_id'])) {
+    // Vérifier l'ID du match
+    if (!isset($_GET['id'])) {
     header('Location: matches.php');
     exit;
 }
 
-$matchId = (int)$_GET['match_id'];
+    $matchId = (int)$_GET['id'] ?? 1;
 
 $match = MatchSport::findById($matchId);
 
@@ -32,7 +32,7 @@ if (!$match) {
 $acheteur = Acheteur::findById($_SESSION['user_id']);
 
 // Vérifier si l'acheteur peut commenter
-if (!$acheteur->peutCommenter($matchId)) {
+if ($acheteur->peutCommenter($matchId)) {
     header('Location: match_details.php?id=' . $matchId);
     exit;
 }
@@ -42,30 +42,31 @@ $success = '';
 
 // Traitement du formulaire
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $texte = Validation::sanitizeInput($_POST['texte'] ?? '');
-    $note = (int)($_POST['note'] ?? 0);
+    // $texte = Validation::sanitizeInput($_POST['texte'] ?? '');
+    // $note = (int)($_POST['note'] ?? 0);
 
-    if (empty($texte)) {
-        $error = "Le commentaire ne peut pas être vide.";
-    } elseif (!Validation::validerTexte($texte, 10, 1000)) {
-        $error = "Le commentaire doit contenir entre 10 et 1000 caractères.";
-    } elseif (!Validation::validerNote($note)) {
-        $error = "La note doit être entre 1 et 5.";
-    } else {
+    // if (empty($texte)) {
+    //     $error = "Le commentaire ne peut pas être vide.";
+    // } elseif (!Validation::validerTexte($texte, 10, 1000)) {
+    //     $error = "Le commentaire doit contenir entre 10 et 1000 caractères.";
+    // } elseif (!Validation::validerNote($note)) {
+    //     $error = "La note doit être entre 1 et 5.";
+    // } else {
         try {
             $commentaire = $acheteur->laisserCommentaire($match, $texte, $note);
 
             if ($commentaire) {
                 $success = "Votre commentaire a été ajouté avec succès ! Il sera visible après validation.";
                 // Rediriger après 2 secondes
-                header("refresh:2;url=match_details.php?id=" . $matchId);
+                header("Location: profile.php");
+                exit;
             } else {
                 $error = "Erreur lors de l'ajout du commentaire.";
             }
         } catch (Exception $e) {
             $error = $e->getMessage();
         }
-    }
+    // }
 }
 ?>
 

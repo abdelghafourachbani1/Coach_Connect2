@@ -15,10 +15,10 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 // Vérifier les paramètres
-if (!isset($_GET['match_id']) || !isset($_GET['categorie_id'])) {
-    header('Location: matches.php');
-    exit;
-}
+// if (!isset($_GET['match_id']) || !isset($_GET['categorie_id'])) {
+//     header('Location: matches.php');
+//     exit;
+// }
 
 $matchId = (int)$_GET['match_id'];
 $categorieId = (int)$_GET['categorie_id'];
@@ -27,10 +27,10 @@ $categorieId = (int)$_GET['categorie_id'];
 $match = MatchSport::findById($matchId);
 $categorie = Categorie::findById($categorieId);
 
-if (!$match || !$categorie) {
-    header('Location: matches.php');
-    exit;
-}
+// if (!$match || !$categorie) {
+//     header('Location: matches.php');
+//     exit;
+// }
 
 // Charger l'acheteur
 $acheteur = Acheteur::findById($_SESSION['user_id']);
@@ -57,7 +57,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($billet) {
                 $success = "Billet acheté avec succès ! Un email de confirmation a été envoyé.";
                 // Rediriger vers la page de profil après 3 secondes
-                header("refresh:3;url=profile.php");
+                header("Location: add_comment.php?id=" . $matchId);
+                exit;
             } else {
                 $error = "Erreur lors de l'achat du billet.";
             }

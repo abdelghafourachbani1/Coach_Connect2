@@ -22,79 +22,54 @@ class Commentaire {
         $this->date_creation = new DateTime();
     }
 
-    public function valider(): void
-    {
+    public function valider(): void{
         $this->statut = 'validé';
         $this->update();
     }
 
-    public function refuser(): void
-    {
+    public function refuser(): void{
         $this->statut = 'refusé';
         $this->update();
     }
 
-    public function getNote(): int
-    {
+    public function getNote(): int{
         return $this->note;
     }
 
-    public function getTexte(): string
-    {
+    public function getTexte(): string{
         return $this->texte;
     }
 
-    public function getId(): int
-    {
+    public function getId(): int{
         return $this->id;
     }
 
-    public function setId(int $id): void
-    {
+    public function setId(int $id): void{
         $this->id = $id;
     }
 
     public function setTexte(string $texte): void
-    {
-        $this->texte = $texte;
-    }
+    {$this->texte = $texte;}
 
     public function setNote( $note): void {
         if ($note < 1 || $note > 5) {
             throw new Exception("La note doit être entre 1 et 5.");
         }
         $this->note = $note;
-    }
+}
 
-    public function getDateCreation(): DateTime
-    {
-        return $this->date_creation;
-    }
+    public function getDateCreation() {return $this->date_creation;}
 
-    public function getUserId(): int
-    {
-        return $this->user_id;
-    }
+    public function getUserId() {return $this->user_id;}
 
-    public function getMatchId(): int
-    {
-        return $this->match_id;
-    }
+    public function getMatchId() {return $this->match_id;}
 
-    public function getStatut(): string
-    {
-        return $this->statut;
-    }
+    public function getStatut() {return $this->statut;}
 
-    public function setStatut(string $statut): void
-    {
-        $this->statut = $statut;
-    }
+    public function setStatut(string $statut) {$this->statut = $statut;}
 
-    public function save(): bool
-    {
+    public function save(): bool{
         try {
-            require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
             $query = "INSERT INTO commentaires 
@@ -122,8 +97,7 @@ class Commentaire {
         }
     }
 
-    public function update(): bool
-    {
+    public function update(): bool{
         try {
             require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
@@ -145,10 +119,8 @@ class Commentaire {
         }
     }
 
-    public static function findById(int $id): ?Commentaire
-    {
+    public static function findById(int $id): ?Commentaire {
         try {
-            require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
             $query = "SELECT * FROM commentaires WHERE id = :id LIMIT 1";
@@ -182,7 +154,6 @@ class Commentaire {
     public function delete(): bool
     {
         try {
-            require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
             $query = "DELETE FROM commentaires WHERE id = :id";
@@ -196,10 +167,8 @@ class Commentaire {
         }
     }
 
-    public static function getByMatch(int $matchId, string $statut = 'validé'): array
-    {
+    public static function getByMatch(int $matchId, string $statut = 'validé'): array{
         try {
-            require_once __DIR__ . '/../config/database.php';
             $db = Database::getInstance()->getConnection();
 
             $query = "SELECT c.*, u.nom, u.prenom, u.email 
@@ -228,8 +197,7 @@ class Commentaire {
         }
     }
 
-    public function getEtoilesHTML(): string
-    {
+    public function getEtoilesHTML(): string{
         $html = '';
         for ($i = 1; $i <= 5; $i++) {
             if ($i <= $this->note) {
